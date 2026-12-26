@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Master - Super Admin SaaS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                        cinzel: ['Cinzel', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-inter min-h-screen antialiased selection:bg-amber-500 selection:text-black">
+
+    <!-- Container de Notificações (Toast) -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================================== -->
+    <!-- TELA 1: LOGIN DO DONO DO SAAS (SUPER ADMIN)                -->
+    <!-- ========================================================== -->
+    <section id="tela-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-zinc-950 via-zinc-900 to-black">
+        <div class="w-full max-w-md bg-zinc-900/90 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 mb-4">
+                    <i class="fa-solid fa-crown text-2xl text-white"></i>
+                </div>
+                <h1 class="font-cinzel font-black text-2xl text-amber-400 tracking-wider">PAINEL MASTER</h1>
+                <p class="text-xs text-zinc-400 mt-1">Administração Geral de Lojas do seu SaaS</p>
+            </div>
+
+            <form id="form-login-master" onsubmit="event.preventDefault(); entrarSuperAdmin();" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 uppercase mb-1.5 ml-1">Seu E-mail de Dono</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-zinc-500"><i class="fa-regular fa-envelope"></i></span>
+                        <input type="email" id="master-email" required placeholder="seuemail@gmail.com" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 uppercase mb-1.5 ml-1">Sua Senha</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-zinc-500"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="master-senha" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-entrar-master" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 active:scale-[0.98] text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-amber-500/20 transition text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-shield-halved"></i> ACESSAR CONTROLE GERAL
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-zinc-800 text-center">
+                <p class="text-[11px] text-zinc-500">Use a sua conta principal cadastrada no sistema.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- TELA 2: PAINEL DE CONTROLE DE TODAS AS LOJAS               -->
+    <!-- ========================================================== -->
+    <div id="tela-painel" class="hidden min-h-screen flex flex-col">
+
+        <!-- Cabeçalho Fixo -->
+        <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800">
+            <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shrink-0 shadow-md">
+                        <i class="fa-solid fa-crown text-white text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-cinzel font-black text-base sm:text-lg text-amber-400 truncate">PAINEL MASTER</h1>
+                        <p id="ui-email-logado" class="text-[11px] text-zinc-400 truncate">admin@saas.com</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="abrirModalSQL()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5" title="Configurar permissão de exclusão no Supabase">
+                        <i class="fa-solid fa-key"></i> <span class="hidden sm:inline">Permissão SQL</span>
+                    </button>
+                    <button onclick="carregarTodasLojas()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 p-2.5 rounded-xl text-xs font-bold transition" title="Atualizar lista">
+                        <i id="icone-refresh" class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                    <button onclick="sairSuperAdmin()" class="bg-red-950/50 hover:bg-red-900/60 text-red-400 border border-red-900/50 px-3 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Sair</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Conteúdo Principal -->
+        <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+
+            <!-- Aviso rápido de configuração de permissão -->
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <i class="fa-solid fa-circle-info text-amber-400 mt-0.5"></i>
+                    <p class="text-xs text-amber-100/90 leading-relaxed">
+                        Para conseguir <strong>bloquear ou excluir</strong> lojas de outros clientes por aqui, rode uma única vez o comando de permissão no SQL Editor do Supabase.
+                    </p>
+                </div>
+                <button onclick="abrirModalSQL()" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs px-4 py-2.5 rounded-xl transition w-full sm:w-auto text-center">
+                    Ver Código SQL
+                </button>
+            </div>
+
+            <!-- Cards de Resumo (KPIs) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-zinc-400 uppercase">Total de Lojas</p>
+                    <h2 id="kpi-total-lojas" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-emerald-400 uppercase">Lojas Ativas</p>
+                    <h2 id="kpi-lojas-ativas" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0</h2>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-red-400 uppercase">Bloqueadas</p>
+                    <h2 id="kpi-lojas-bloqueadas" class="text-2xl sm:text-3xl font-black text-red-400 mt-1">0</h2>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-amber-400 uppercase">Total Produtos</p>
+                    <h2 id="kpi-total-produtos" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">0</h2>
+                </div>
+            </div>
+
+            <!-- Barra de Busca e Filtros -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-zinc-500">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="input-busca-loja" oninput="renderizarLojas()" placeholder="Buscar por nome da loja, link (?loja=) ou WhatsApp..." class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition">
+                </div>
+
+                <div class="flex bg-zinc-900 border border-zinc-800 rounded-2xl p-1 gap-1 shrink-0">
+                    <button onclick="mudarFiltro('todas')" id="filtro-todas" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition">Todas</button>
+                    <button onclick="mudarFiltro('ativas')" id="filtro-ativas" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">Ativas</button>
+                    <button onclick="mudarFiltro('bloqueadas')" id="filtro-bloqueadas" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">Bloqueadas</button>
+                </div>
+            </div>
+
+            <!-- Lista de Lojas Cadastradas -->
+            <div id="lista-lojas-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="col-span-full py-12 text-center text-zinc-500 text-sm">
+                    <i class="fa-solid fa-spinner fa-spin text-amber-500 text-xl mb-2"></i>
+                    <p>Carregando lojas cadastradas...</p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 1: CONFIRMAÇÃO DE EXCLUSÃO (SEM confirm() NATIVO)    -->
+    <!-- ========================================================== -->
+    <div id="modal-excluir" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-red-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-400">
+                <div class="w-12 h-12 rounded-2xl bg-red-500/15 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-trash-can text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white">Excluir Loja?</h3>
+                    <p class="text-xs text-zinc-400">Esta ação não pode ser desfeita.</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-zinc-300 leading-relaxed">
+                Tem certeza que deseja apagar permanentemente a loja <strong id="excluir-nome-loja" class="text-amber-400"></strong> e todos os pedidos dela?
+            </p>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="fecharModalExcluir()" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-3.5 rounded-2xl text-xs transition">
+                    Cancelar
+                </button>
+                <button onclick="confirmarExclusaoLoja()" id="btn-confirmar-excluir" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-extrabold py-3.5 rounded-2xl text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash"></i> Sim, Excluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 2: CÓDIGO SQL DE PERMISSÃO SUPER ADMIN               -->
+    <!-- ========================================================== -->
+    <div id="modal-sql" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-amber-500/40 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-base text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-database"></i> Ativar Permissão Master
+                </h3>
+                <button onclick="fecharModalSQL()" class="text-zinc-400 hover:text-white p-2"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                Copie o código abaixo (já preenchido com o seu e-mail logado), cole no <strong>SQL Editor</strong> do seu Supabase e clique em <strong>Run</strong>. Isso libera apenas a sua conta para bloquear e excluir qualquer loja.
+            </p>
+
+            <textarea id="texto-sql-master" readonly rows="10" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-[11px] font-mono text-emerald-400 focus:outline-none"></textarea>
+
+            <div class="flex gap-2">
+                <button onclick="copiarCodigoSQL()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold py-3.5 rounded-2xl text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-copy"></i> Copiar Código SQL
+                </button>
+                <button onclick="fecharModalSQL()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-5 py-3.5 rounded-2xl text-xs transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- LÓGICA JAVASCRIPT DO SUPER ADMIN                           -->
+    <!-- ========================================================== -->
+    <script>
+        // Conexão com o seu banco de dados Supabase (LojaOficial)
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co';
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // E-mail oficial autorizado como Super Admin (sempre em minúsculo)
+        const EMAIL_SUPER_ADMIN = 'pablocarvalho1478@gmail.com';
+
+        let todasLojas = [];
+        let filtroAtual = 'todas';
+        let emailUsuarioLogado = '';
+        let lojaParaExcluir = null;
+// ... existing code ... -->
+        // Verifica se o dono já está logado ao abrir a página
+        window.onload = async function() {
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    if ((session.user.email || '').toLowerCase() === EMAIL_SUPER_ADMIN) {
+                        iniciarPainelLogado(session.user.email);
+                    } else {
+                        await supabaseClient.auth.signOut();
+                    }
+                }
+            } catch (erro) {
+                console.error('Erro ao verificar sessão:', erro);
+            }
+        };
+
+        // Login do Super Admin
+        async function entrarSuperAdmin() {
+            const email = document.getElementById('master-email').value.trim();
+            const senha = document.getElementById('master-senha').value;
+            const btn = document.getElementById('btn-entrar-master');
+
+            if (email.toLowerCase() !== EMAIL_SUPER_ADMIN) {
+                mostrarToast('Acesso negado! Apenas o dono do SaaS pode entrar aqui.', 'erro');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ENTRANDO...';
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email: email.toLowerCase(),
+                    password: senha
+                });
+                if (error) throw new Error('E-mail ou senha incorretos.');
+
+                iniciarPainelLogado(data.user.email);
+                mostrarToast('Bem-vindo ao Painel Master!');
+            } catch (erro) {
+                mostrarToast(erro.message || 'Erro ao fazer login.', 'erro');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> ACESSAR CONTROLE GERAL';
+            }
+        }
+// ... existing code ... -->
+        // Modal com o SQL já personalizado com o e-mail do Super Admin
+        function abrirModalSQL() {
+            const sql = `-- Libera apenas o seu e-mail (${EMAIL_SUPER_ADMIN}) como Super Admin
+DROP POLICY IF EXISTS "SuperAdmin gerencia todas lojas" ON lojas_saas;
+DROP POLICY IF EXISTS "SuperAdmin gerencia todos pedidos" ON pedidos_seguros;
+
+CREATE POLICY "SuperAdmin gerencia todas lojas" ON lojas_saas
+    FOR ALL USING (lower(auth.jwt() ->> 'email') = '${EMAIL_SUPER_ADMIN}');
+
+CREATE POLICY "SuperAdmin gerencia todos pedidos" ON pedidos_seguros
+    FOR ALL USING (lower(auth.jwt() ->> 'email') = '${EMAIL_SUPER_ADMIN}');`;
+
+            document.getElementById('texto-sql-master').value = sql;
+            const modal = document.getElementById('modal-sql');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function fecharModalSQL() {
+            const modal = document.getElementById('modal-sql');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Cópia segura compatível com iOS e iframes
+        function copiarCodigoSQL() {
+            const textarea = document.getElementById('texto-sql-master');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            mostrarToast('Código SQL copiado! Cole no SQL Editor do Supabase.');
+        }
+    </script>
+</body>
+</html>
