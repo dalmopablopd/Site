@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Master - Super Admin SaaS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                        cinzel: ['Cinzel', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-inter min-h-screen antialiased selection:bg-amber-500 selection:text-black">
+
+    <!-- Container de Notificações (Toast) -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================================== -->
+    <!-- TELA 1: LOGIN DO DONO DO SAAS (SUPER ADMIN)                -->
+    <!-- ========================================================== -->
+    <section id="tela-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-zinc-950 via-zinc-900 to-black">
+        <div class="w-full max-w-md bg-zinc-900/90 border border-amber-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 mb-4">
+                    <i class="fa-solid fa-crown text-2xl text-white"></i>
+                </div>
+                <h1 class="font-cinzel font-black text-2xl text-amber-400 tracking-wider">PAINEL MASTER</h1>
+                <p class="text-xs text-zinc-400 mt-1">Administração Geral de Lojas do seu SaaS</p>
+            </div>
+
+            <form id="form-login-master" onsubmit="event.preventDefault(); entrarSuperAdmin();" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 uppercase mb-1.5 ml-1">Seu E-mail de Dono</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-zinc-500"><i class="fa-regular fa-envelope"></i></span>
+                        <input type="email" id="master-email" required placeholder="pablocarvalho1478@gmail.com" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 uppercase mb-1.5 ml-1">Sua Senha</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-zinc-500"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="master-senha" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-entrar-master" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 active:scale-[0.98] text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-amber-500/20 transition text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-shield-halved"></i> ACESSAR CONTROLE GERAL
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-zinc-800 text-center">
+                <p class="text-[11px] text-zinc-500">Acesso exclusivo do administrador do sistema.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- TELA 2: PAINEL DE CONTROLE DE TODAS AS LOJAS               -->
+    <!-- ========================================================== -->
+    <div id="tela-painel" class="hidden min-h-screen flex flex-col">
+
+        <!-- Cabeçalho Fixo -->
+        <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800">
+            <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shrink-0 shadow-md">
+                        <i class="fa-solid fa-crown text-white text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-cinzel font-black text-base sm:text-lg text-amber-400 truncate">PAINEL MASTER</h1>
+                        <p id="ui-email-logado" class="text-[11px] text-zinc-400 truncate">pablocarvalho1478@gmail.com</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="abrirModalSQL()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5" title="Ver código SQL de permissão">
+                        <i class="fa-solid fa-key"></i> <span class="hidden sm:inline">Permissão SQL</span>
+                    </button>
+                    <button onclick="carregarTodasLojas()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 p-2.5 rounded-xl text-xs font-bold transition" title="Atualizar lista">
+                        <i id="icone-refresh" class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                    <button onclick="sairSuperAdmin()" class="bg-red-950/50 hover:bg-red-900/60 text-red-400 border border-red-900/50 px-3 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Sair</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Conteúdo Principal -->
+        <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+
+            <!-- Cards de Resumo (KPIs) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-zinc-400 uppercase">Total de Lojas</p>
+                    <h2 id="kpi-total-lojas" class="text-2xl sm:text-3xl font-black text-white mt-1">0</h2>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-emerald-400 uppercase">Lojas Ativas</p>
+                    <h2 id="kpi-lojas-ativas" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0</h2>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-red-400 uppercase">Bloqueadas</p>
+                    <h2 id="kpi-lojas-bloqueadas" class="text-2xl sm:text-3xl font-black text-red-400 mt-1">0</h2>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold text-amber-400 uppercase">Em Teste / Expiradas</p>
+                    <h2 id="kpi-lojas-teste" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">0</h2>
+                </div>
+            </div>
+
+            <!-- Barra de Busca e Filtros -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-zinc-500">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="input-busca-loja" oninput="renderizarLojas()" placeholder="Buscar por loja, link, WhatsApp ou quem indicou..." class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition">
+                </div>
+
+                <div class="flex bg-zinc-900 border border-zinc-800 rounded-2xl p-1 gap-1 shrink-0 overflow-x-auto">
+                    <button onclick="mudarFiltro('todas')" id="filtro-todas" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition whitespace-nowrap">Todas</button>
+                    <button onclick="mudarFiltro('teste')" id="filtro-teste" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap">Teste 7d</button>
+                    <button onclick="mudarFiltro('ativas')" id="filtro-ativas" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap">Pagas</button>
+                    <button onclick="mudarFiltro('bloqueadas')" id="filtro-bloqueadas" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap">Bloqueadas</button>
+                </div>
+            </div>
+
+            <!-- Lista de Lojas Cadastradas -->
+            <div id="lista-lojas-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="col-span-full py-12 text-center text-zinc-500 text-sm">
+                    <i class="fa-solid fa-spinner fa-spin text-amber-500 text-xl mb-2"></i>
+                    <p>Carregando lojas cadastradas...</p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 1: CONFIRMAÇÃO DE EXCLUSÃO                           -->
+    <!-- ========================================================== -->
+    <div id="modal-excluir" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-red-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-400">
+                <div class="w-12 h-12 rounded-2xl bg-red-500/15 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-trash-can text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white">Excluir Loja?</h3>
+                    <p class="text-xs text-zinc-400">Esta ação não pode ser desfeita.</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-zinc-300 leading-relaxed">
+                Tem certeza que deseja apagar permanentemente a loja <strong id="excluir-nome-loja" class="text-amber-400"></strong> e todos os pedidos dela?
+            </p>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="fecharModalExcluir()" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-3.5 rounded-2xl text-xs transition">
+                    Cancelar
+                </button>
+                <button onclick="confirmarExclusaoLoja()" id="btn-confirmar-excluir" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-extrabold py-3.5 rounded-2xl text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash"></i> Sim, Excluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 2: CÓDIGO SQL DE PERMISSÃO DO SUPER ADMIN            -->
+    <!-- ========================================================== -->
+    <div id="modal-sql" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-amber-500/40 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-key"></i> Permissão SQL (Supabase)
+                </h3>
+                <button onclick="fecharModalSQL()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+                Caso alguma ação de bloquear, liberar ou excluir seja negada pelo banco, copie o código abaixo e execute no <strong>SQL Editor</strong> do Supabase:
+            </p>
+            <textarea id="texto-sql-master" readonly rows="8" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-[11px] font-mono text-emerald-400 focus:outline-none"></textarea>
+            <div class="flex gap-2">
+                <button onclick="copiarCodigoSQL()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-3.5 rounded-2xl text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-copy"></i> Copiar SQL
+                </button>
+                <button onclick="fecharModalSQL()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-5 py-3.5 rounded-2xl text-xs transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Som de alerta para nova loja cadastrada em tempo real -->
+    <audio id="som-nova-loja" preload="auto">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- ========================================================== -->
+    <!-- LÓGICA JAVASCRIPT COMPLETA DO SUPER ADMIN                  -->
+    <!-- ========================================================== -->
+    <script>
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co';
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const EMAIL_SUPER_ADMIN = 'pablocarvalho1478@gmail.com';
+
+        let todasLojas = [];
+        let filtroAtual = 'todas';
+        let emailUsuarioLogado = '';
+        let lojaParaExcluir = null;
+        let canalNovasLojas = null;
+
+        // Sistema de notificações (Toast)
+        function mostrarToast(msg, tipo = 'sucesso') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const estilo = tipo === 'sucesso'
+                ? 'bg-emerald-600 border-emerald-400 text-white'
+                : 'bg-red-600 border-red-400 text-white';
+            const icone = tipo === 'sucesso' ? 'fa-circle-check' : 'fa-triangle-exclamation';
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border shadow-2xl text-xs font-bold transition-all duration-300 opacity-0 -translate-y-2 ${estilo}`;
+            toast.innerHTML = `<i class="fa-solid ${icone} text-sm"></i><span>${msg}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => toast.classList.remove('opacity-0', '-translate-y-2'), 15);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Verifica se o Super Admin já está logado ao abrir a página
+        window.onload = async function() {
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    if ((session.user.email || '').toLowerCase() === EMAIL_SUPER_ADMIN) {
+                        iniciarPainelLogado(session.user.email);
+                    } else {
+                        await supabaseClient.auth.signOut();
+                    }
+                }
+            } catch (erro) {
+                console.error('Erro ao verificar sessão:', erro);
+            }
+        };
+
+        // Login do Super Admin
+        async function entrarSuperAdmin() {
+            const email = document.getElementById('master-email').value.trim();
+            const senha = document.getElementById('master-senha').value;
+            const btn = document.getElementById('btn-entrar-master');
+
+            if (email.toLowerCase() !== EMAIL_SUPER_ADMIN) {
+                mostrarToast('Acesso negado! Apenas o dono do SaaS pode entrar aqui.', 'erro');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ENTRANDO...';
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email: email.toLowerCase(),
+                    password: senha
+                });
+
+                if (error) {
+                    throw new Error('E-mail ou senha incorretos. Confira seus dados de acesso.');
+                }
+
+                iniciarPainelLogado(data.user.email);
+                mostrarToast('Bem-vindo ao Painel Master!');
+            } catch (erro) {
+                mostrarToast(erro.message || 'Erro ao fazer login.', 'erro');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> ACESSAR CONTROLE GERAL';
+            }
+        }
+
+        // Abre a tela do painel e busca as lojas
+        function iniciarPainelLogado(email) {
+            emailUsuarioLogado = email;
+            document.getElementById('ui-email-logado').innerText = email;
+            document.getElementById('tela-login').classList.add('hidden');
+            document.getElementById('tela-painel').classList.remove('hidden');
+            carregarTodasLojas();
+            iniciarAlertaTempoRealLojas();
+        }
+
+        // Escuta em tempo real qualquer nova loja criada no SaaS
+        function iniciarAlertaTempoRealLojas() {
+            if (canalNovasLojas) supabaseClient.removeChannel(canalNovasLojas);
+            canalNovasLojas = supabaseClient.channel('superadmin-novas-lojas')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lojas_saas' }, (payload) => {
+                    const nova = payload.new || {};
+                    const indicacao = nova.dados?.indicado_por ? ` (Indicado por: ${nova.dados.indicado_por})` : '';
+                    mostrarToast(`🚀 NOVA LOJA CRIADA: ${nova.nome_loja || 'Sem nome'}${indicacao}!`);
+                    const som = document.getElementById('som-nova-loja');
+                    if (som) { som.currentTime = 0; som.play().catch(() => {}); }
+                    carregarTodasLojas();
+                })
+                .subscribe();
+        }
+
+        // Logout
+        async function sairSuperAdmin() {
+            if (canalNovasLojas) supabaseClient.removeChannel(canalNovasLojas);
+            await supabaseClient.auth.signOut();
+            document.getElementById('tela-painel').classList.add('hidden');
+            document.getElementById('tela-login').classList.remove('hidden');
+            mostrarToast('Sessão encerrada.');
+        }
+
+        // Carrega todas as lojas do banco de dados
+        async function carregarTodasLojas() {
+            const icone = document.getElementById('icone-refresh');
+            if (icone) icone.classList.add('fa-spin');
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('lojas_saas')
+                    .select('*')
+                    .order('id', { ascending: false });
+
+                if (error) throw error;
+
+                todasLojas = data || [];
+                atualizarKPIs();
+                renderizarLojas();
+            } catch (erro) {
+                mostrarToast('Erro ao carregar lojas: ' + (erro.message || ''), 'erro');
+            } finally {
+                if (icone) icone.classList.remove('fa-spin');
+            }
+        }
+
+        // Calcula o estado atual da assinatura de cada loja
+        function obterStatusAssinatura(dados) {
+            const d = dados || {};
+            const agora = new Date();
+            const expiraEm = d.expira_em ? new Date(d.expira_em) : null;
+            const bloqueadaManual = d.bloqueada === true;
+            const planoPago = d.plano === 'ativo';
+            const testeExpirado = !planoPago && expiraEm && (agora > expiraEm);
+            const emTesteAtivo = !planoPago && expiraEm && (agora <= expiraEm);
+            const diasRestantes = emTesteAtivo ? Math.max(1, Math.ceil((expiraEm - agora) / (1000 * 60 * 60 * 24))) : 0;
+
+            return {
+                bloqueadaManual,
+                planoPago,
+                testeExpirado,
+                emTesteAtivo,
+                diasRestantes,
+                estaBloqueada: bloqueadaManual || testeExpirado
+            };
+        }
+
+        // Atualiza contadores no topo
+        function atualizarKPIs() {
+            const total = todasLojas.length;
+            let bloqueadas = 0;
+            let emTesteOuExpiradas = 0;
+
+            todasLojas.forEach(loja => {
+                const st = obterStatusAssinatura(loja.dados);
+                if (st.estaBloqueada) bloqueadas++;
+                if (st.emTesteAtivo || st.testeExpirado) emTesteOuExpiradas++;
+            });
+
+            document.getElementById('kpi-total-lojas').innerText = total;
+            document.getElementById('kpi-lojas-ativas').innerText = total - bloqueadas;
+            document.getElementById('kpi-lojas-bloqueadas').innerText = bloqueadas;
+            document.getElementById('kpi-lojas-teste').innerText = emTesteOuExpiradas;
+        }
+
+        // Muda filtro (Todas / Teste 7d / Pagas / Bloqueadas)
+        function mudarFiltro(novoFiltro) {
+            filtroAtual = novoFiltro;
+            ['todas', 'teste', 'ativas', 'bloqueadas'].forEach(f => {
+                const btn = document.getElementById(`filtro-${f}`);
+                if (!btn) return;
+                if (f === novoFiltro) {
+                    btn.className = 'flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition whitespace-nowrap';
+                } else {
+                    btn.className = 'flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition whitespace-nowrap';
+                }
+            });
+            renderizarLojas();
+        }
+
+        // Renderiza os cards das lojas
+        function renderizarLojas() {
+            const container = document.getElementById('lista-lojas-container');
+            const busca = (document.getElementById('input-busca-loja').value || '').toLowerCase().trim();
+
+            const filtradas = todasLojas.filter(loja => {
+                const dados = loja.dados || {};
+                const st = obterStatusAssinatura(dados);
+                const whats = (dados.config && dados.config.whatsapp) ? String(dados.config.whatsapp) : '';
+                const indicadoPor = (dados.indicado_por || '').toLowerCase();
+
+                if (filtroAtual === 'ativas' && (!st.planoPago || st.bloqueadaManual)) return false;
+                if (filtroAtual === 'teste' && (!st.emTesteAtivo && !st.testeExpirado)) return false;
+                if (filtroAtual === 'bloqueadas' && !st.estaBloqueada) return false;
+
+                if (busca) {
+                    const matchNome = (loja.nome_loja || '').toLowerCase().includes(busca);
+                    const matchSlug = (loja.slug || '').toLowerCase().includes(busca);
+                    const matchWhats = whats.toLowerCase().includes(busca);
+                    const matchIndicacao = indicadoPor.includes(busca);
+                    return matchNome || matchSlug || matchWhats || matchIndicacao;
+                }
+                return true;
+            });
+
+            if (filtradas.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-zinc-900/50 border border-dashed border-zinc-800 rounded-3xl py-12 px-4 text-center">
+                        <i class="fa-solid fa-store-slash text-3xl text-zinc-600 mb-3"></i>
+                        <p class="text-sm font-bold text-zinc-400">Nenhuma loja encontrada</p>
+                        <p class="text-xs text-zinc-500 mt-1">Tente outro filtro ou aguarde novos cadastros.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtradas.map(loja => {
+                const dados = loja.dados || {};
+                const config = dados.config || {};
+                const st = obterStatusAssinatura(dados);
+                const qtdProdutos = Array.isArray(dados.produtos) ? dados.produtos.length : 0;
+                const whats = config.whatsapp || '';
+                const indicadoPor = dados.indicado_por || '';
+                const donoNome = dados.dono_nome || '';
+                const dataCriacao = loja.created_at
+                    ? new Date(loja.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                    : '—';
+
+                let badgeStatus = '';
+                if (st.bloqueadaManual) {
+                    badgeStatus = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-red-500/15 text-red-400 border border-red-500/30"><i class="fa-solid fa-ban mr-1"></i>Bloqueada</span>`;
+                } else if (st.testeExpirado) {
+                    badgeStatus = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-red-500/15 text-red-400 border border-red-500/30"><i class="fa-solid fa-hourglass-end mr-1"></i>Teste Expirado</span>`;
+                } else if (st.emTesteAtivo) {
+                    badgeStatus = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30"><i class="fa-solid fa-gift mr-1"></i>Teste (${st.diasRestantes}d)</span>`;
+                } else {
+                    badgeStatus = `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i class="fa-solid fa-crown mr-1"></i>Plano Ativo</span>`;
+                }
+
+                return `
+                <div class="bg-zinc-900 border ${st.estaBloqueada ? 'border-red-900/60' : 'border-zinc-800'} rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-lg">
+                    <div>
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-base text-white truncate">${loja.nome_loja || 'Sem nome'}</h3>
+                                <p class="text-xs font-mono text-amber-400 truncate mt-0.5">?loja=${loja.slug}</p>
+                                ${donoNome ? `<p class="text-[11px] text-zinc-400 truncate mt-0.5"><i class="fa-regular fa-user mr-1"></i>${donoNome}</p>` : ''}
+                            </div>
+                            <div class="shrink-0">${badgeStatus}</div>
+                        </div>
+
+                        ${indicadoPor ? `
+                        <div class="mt-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-indigo-300">
+                            <i class="fa-solid fa-handshake text-indigo-400"></i>
+                            <span class="truncate"><strong>Indicado por:</strong> ${indicadoPor}</span>
+                        </div>` : ''}
+
+                        <div class="grid grid-cols-3 gap-2 mt-3 bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-3 text-center">
+                            <div>
+                                <p class="text-[10px] text-zinc-500 uppercase font-bold">Criada em</p>
+                                <p class="text-xs font-bold text-zinc-200 mt-0.5">${dataCriacao}</p>
+                            </div>
+                            <div class="border-x border-zinc-800">
+                                <p class="text-[10px] text-zinc-500 uppercase font-bold">Produtos</p>
+                                <p class="text-xs font-bold text-amber-400 mt-0.5">${qtdProdutos}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-zinc-500 uppercase font-bold">WhatsApp</p>
+                                <p class="text-xs font-bold text-zinc-200 mt-0.5 truncate px-1">${whats || '—'}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-2 border-t border-zinc-800/80">
+                        ${!st.planoPago ? `
+                        <button onclick="ativarPlanoPago(${loja.id})" class="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:brightness-110 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-md">
+                            <i class="fa-solid fa-check-double"></i> Liberar Plano Pago (Ativar Definitivo)
+                        </button>` : ''}
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button onclick="abrirCardapioLoja('${loja.slug}')" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-2.5 px-3 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-amber-400"></i> Ver Loja
+                            </button>
+
+                            <button onclick="cobrarWhatsApp('${whats}', '${(loja.nome_loja || '').replace(/'/g, '')}')" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 px-3 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp"></i> Cobrar
+                            </button>
+
+                            <button onclick="alternarBloqueioLoja(${loja.id}, ${st.bloqueadaManual})" class="${st.bloqueadaManual ? 'bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border-blue-500/30' : 'bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 border-amber-500/30'} border font-bold py-2.5 px-3 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid ${st.bloqueadaManual ? 'fa-unlock' : 'fa-ban'}"></i> ${st.bloqueadaManual ? 'Desbloquear' : 'Bloquear'}
+                            </button>
+
+                            <button onclick="abrirModalExcluir(${loja.id}, '${(loja.nome_loja || '').replace(/'/g, '')}')" class="bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 font-bold py-2.5 px-3 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-trash"></i> Excluir
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Ativa o plano pago da loja (remove o bloqueio automático dos 7 dias)
+        async function ativarPlanoPago(idLoja) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+
+            const novosDados = JSON.parse(JSON.stringify(loja.dados || {}));
+            if (!novosDados.config) novosDados.config = {};
+            novosDados.plano = 'ativo';
+            novosDados.bloqueada = false;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('lojas_saas')
+                    .update({ dados: novosDados })
+                    .eq('id', idLoja)
+                    .select();
+
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    throw new Error('Permissão negada no Supabase. Clique em "Permissão SQL" lá em cima e rode o código.');
+                }
+
+                mostrarToast(`Plano pago ativado para "${loja.nome_loja}"!`);
+                await carregarTodasLojas();
+            } catch (erro) {
+                mostrarToast(erro.message || 'Erro ao ativar plano.', 'erro');
+            }
+        }
+
+        // Abre o cardápio público da loja
+        function abrirCardapioLoja(slug) {
+            const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+            window.open(`${baseUrl}index.html?loja=${slug}`, '_blank');
+        }
+
+        // Envia mensagem pronta de cobrança no WhatsApp
+        function cobrarWhatsApp(numero, nomeLoja) {
+            const limpo = String(numero || '').replace(/\D/g, '');
+            if (!limpo) {
+                mostrarToast('Esta loja não cadastrou um número de WhatsApp.', 'erro');
+                return;
+            }
+            const msg = encodeURIComponent(`Olá! Tudo bem? Passando para lembrar sobre a ativação/renovação do plano do cardápio digital da loja *${nomeLoja}*. Qualquer dúvida estou à disposição!`);
+            window.open(`https://wa.me/${limpo}?text=${msg}`, '_blank');
+        }
+
+        // Bloqueia ou desbloqueia a loja
+        async function alternarBloqueioLoja(idLoja, estavaBloqueada) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+
+            const novosDados = JSON.parse(JSON.stringify(loja.dados || {}));
+            if (!novosDados.config) novosDados.config = {};
+
+            const novoEstadoBloqueio = !estavaBloqueada;
+            novosDados.bloqueada = novoEstadoBloqueio;
+            if (novoEstadoBloqueio) {
+                novosDados.config.aberto = false;
+            }
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('lojas_saas')
+                    .update({ dados: novosDados })
+                    .eq('id', idLoja)
+                    .select();
+
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    throw new Error('Permissão negada no Supabase. Clique em "Permissão SQL" lá em cima e rode o código.');
+                }
+
+                mostrarToast(novoEstadoBloqueio ? 'Loja bloqueada com sucesso!' : 'Loja liberada com sucesso!');
+                await carregarTodasLojas();
+            } catch (erro) {
+                mostrarToast(erro.message || 'Erro ao alterar status da loja.', 'erro');
+            }
+        }
+
+        // Abre modal de confirmação de exclusão
+        function abrirModalExcluir(idLoja, nomeLoja) {
+            lojaParaExcluir = { id: idLoja, nome: nomeLoja };
+            document.getElementById('excluir-nome-loja').innerText = nomeLoja;
+            const modal = document.getElementById('modal-excluir');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function fecharModalExcluir() {
+            lojaParaExcluir = null;
+            const modal = document.getElementById('modal-excluir');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Exclui pedidos da loja e depois exclui a loja
+        async function confirmarExclusaoLoja() {
+            if (!lojaParaExcluir) return;
+            const btn = document.getElementById('btn-confirmar-excluir');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Excluindo...';
+
+            try {
+                const { error: errPedidos } = await supabaseClient
+                    .from('pedidos_seguros')
+                    .delete()
+                    .eq('loja_id', lojaParaExcluir.id);
+
+                if (errPedidos) throw errPedidos;
+
+                const { data, error: errLoja } = await supabaseClient
+                    .from('lojas_saas')
+                    .delete()
+                    .eq('id', lojaParaExcluir.id)
+                    .select();
+
+                if (errLoja) throw errLoja;
+                if (!data || data.length === 0) {
+                    throw new Error('Permissão negada no Supabase. Clique em "Permissão SQL" lá em cima e rode o código.');
+                }
+
+                mostrarToast(`Loja "${lojaParaExcluir.nome}" excluída permanentemente!`);
+                fecharModalExcluir();
+                await carregarTodasLojas();
+            } catch (erro) {
+                mostrarToast(erro.message || 'Erro ao excluir loja.', 'erro');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-trash"></i> Sim, Excluir';
+            }
+        }
+
+        // Modal com o SQL já personalizado com o e-mail do Super Admin
+        function abrirModalSQL() {
+            const sql = `-- Libera apenas o seu e-mail (${EMAIL_SUPER_ADMIN}) como Super Admin
+DROP POLICY IF EXISTS "SuperAdmin gerencia todas lojas" ON lojas_saas;
+DROP POLICY IF EXISTS "SuperAdmin gerencia todos pedidos" ON pedidos_seguros;
+
+CREATE POLICY "SuperAdmin gerencia todas lojas" ON lojas_saas
+    FOR ALL USING (lower(auth.jwt() ->> 'email') = '${EMAIL_SUPER_ADMIN}');
+
+CREATE POLICY "SuperAdmin gerencia todos pedidos" ON pedidos_seguros
+    FOR ALL USING (lower(auth.jwt() ->> 'email') = '${EMAIL_SUPER_ADMIN}');`;
+
+            document.getElementById('texto-sql-master').value = sql;
+            const modal = document.getElementById('modal-sql');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function fecharModalSQL() {
+            const modal = document.getElementById('modal-sql');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copiarCodigoSQL() {
+            const textarea = document.getElementById('texto-sql-master');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            mostrarToast('Código SQL copiado! Cole no SQL Editor do Supabase.');
+        }
+    </script>
+</body>
+</html>
