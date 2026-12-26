@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Braw Lanche SaaS - Criar Conta</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ["Cinzel", "serif"],
+                        poppins: ["Poppins", "sans-serif"],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #120905;
+            background-image: linear-gradient(rgba(18, 9, 5, 0.92), rgba(18, 9, 5, 0.96)), url('https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=1600&auto=format&fit=crop&q=80');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            color: #f3f4f6;
+        }
+        .fire-glow {
+            text-shadow: 0 0 10px rgba(249, 115, 22, 0.6), 0 0 20px rgba(234, 88, 12, 0.4);
+        }
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), inset 0 0 20px rgba(245, 158, 11, 0.05);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-8">
+
+    <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center animate-fade-in">
+        
+        <!-- Coluna da Esquerda: Branding & Benefícios -->
+        <div class="space-y-8 hidden md:block">
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-full border-2 border-amber-600 bg-black flex items-center justify-center shadow-[0_0_15px_rgba(217,119,6,0.5)]">
+                    <i class="fa-solid fa-burger text-3xl text-amber-500"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-cinzel font-black tracking-widest text-amber-500 fire-glow">BRAW LANCHE</h1>
+                    <p class="text-sm font-bold text-zinc-400 tracking-widest uppercase">SaaS Manager</p>
+                </div>
+            </div>
+
+            <h2 class="text-4xl lg:text-5xl font-black text-white leading-tight font-cinzel">
+                TRANSFORME SUA LANCHONETE EM UM <span class="text-amber-500 fire-glow">IMPÉRIO DIGITAL.</span>
+            </h2>
+
+            <ul class="space-y-4 text-zinc-300 font-medium text-lg">
+                <li class="flex items-center gap-3"><i class="fa-solid fa-cube text-amber-500"></i> Cardápio Digital Interativo</li>
+                <li class="flex items-center gap-3"><i class="fa-solid fa-fire text-orange-500"></i> Sistema KDS (Cozinha) em Tempo Real</li>
+                <li class="flex items-center gap-3"><i class="fa-solid fa-chart-pie text-emerald-500"></i> Dashboard & Financeiro Completo</li>
+                <li class="flex items-center gap-3"><i class="fa-solid fa-motorcycle text-amber-500"></i> Gestão de Entregadores & Cupons</li>
+            </ul>
+        </div>
+
+        <!-- Coluna da Direita: Formulário de Registo -->
+        <div class="glass-panel rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+            <div class="absolute -top-20 -right-20 w-64 h-64 bg-amber-600/20 rounded-full blur-[80px] pointer-events-none"></div>
+
+            <div class="mb-8">
+                <h3 class="text-2xl font-cinzel font-bold text-white mb-2">Criar Conta de Parceiro</h3>
+                <p class="text-sm text-zinc-400">Comece a gerir o seu negócio hoje. Configuração em 2 minutos.</p>
+            </div>
+
+            <form id="form-cadastro" onsubmit="event.preventDefault(); registrarNovaLoja();" class="space-y-4 relative z-10">
+                
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500"><i class="fa-regular fa-user"></i></span>
+                    <input type="text" id="cad-nome-dono" required placeholder="Seu Nome Completo" class="w-full bg-zinc-950/80 border border-zinc-700 rounded-xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500"><i class="fa-regular fa-envelope"></i></span>
+                        <input type="email" id="cad-email" required placeholder="E-mail de Acesso" class="w-full bg-zinc-950/80 border border-zinc-700 rounded-xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="cad-senha" required minlength="6" placeholder="Senha (Mín. 6 carac.)" class="w-full bg-zinc-950/80 border border-zinc-700 rounded-xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500"><i class="fa-solid fa-store"></i></span>
+                        <input type="text" id="cad-nome-loja" required placeholder="Nome da Lanchonete" oninput="sugerirSlug()" class="w-full bg-zinc-950/80 border border-zinc-700 rounded-xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-500"><i class="fa-brands fa-whatsapp"></i></span>
+                        <input type="text" id="cad-whatsapp" required placeholder="WhatsApp (com DDD)" class="w-full bg-zinc-950/80 border border-zinc-700 rounded-xl py-3.5 pl-11 pr-4 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 mb-1 ml-1">Link do seu cardápio (Identificador):</label>
+                    <div class="flex rounded-xl overflow-hidden border border-zinc-700 focus-within:border-amber-500 focus-within:ring-1 focus-within:ring-amber-500 transition bg-zinc-950/80">
+                        <span class="flex items-center px-3 bg-zinc-900 text-zinc-500 text-xs font-bold border-r border-zinc-700">?loja=</span>
+                        <input type="text" id="cad-slug" required placeholder="sualanchonete" oninput="formatarSlug(this)" class="w-full bg-transparent py-3.5 px-4 text-sm text-amber-400 font-bold focus:outline-none">
+                    </div>
+                    <p class="text-[10px] text-zinc-500 mt-1 ml-1">Apenas letras minúsculas e números. Sem espaços.</p>
+                </div>
+
+                <button type="submit" id="btn-submit" class="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-4 rounded-xl shadow-[0_0_15px_rgba(245,158,11,0.3)] transition text-sm mt-4 flex justify-center items-center gap-2">
+                    CADASTRAR MINHA LOJA <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <p class="text-center text-xs text-zinc-400 mt-4">
+                    Já tem uma conta? <a href="admin.html" class="text-amber-500 hover:text-amber-400 font-bold underline">Entrar no Painel</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts do Supabase e Lógica de Cadastro -->
+    <script>
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co'; 
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const dadosIniciaisPadrao = {
+            config: {
+                aberto: true,
+                whatsapp: "",
+                whatsappEntregador: "",
+                taxaKm: 2.00,
+                enderecoBase: "",
+                cashbackPerc: 5.0,
+                chavePix: ""
+            },
+            categorias: ["Os Burgers", "Acompanhamentos", "Hotdogs da Casa", "Opções Simples", "Cardápio Sanduíches", "Burgers Especiais", "Combos Braw", "Pizzas Tradicionais", "Refrigerantes & Bebidas"],
+            produtos: [
+                { id: 1, nome: "THE CORE", categoria: "Os Burgers", preco: 28.00, desc: "Pão brioche, smash 100g, cheddar inglês, cebola picada e Core Sauce.", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 2, nome: "DOUBLE CORE", categoria: "Os Burgers", preco: 39.00, desc: "Pão brioche, duplo smash 100g, duplo cheddar e bacon defumado crocante.", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 3, nome: "PURE CORE", categoria: "Os Burgers", preco: 35.00, desc: "Pão brioche, blend 160g, queijo prato, alface, tomate e maionese de alho.", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 4, nome: "DARK CORE", categoria: "Os Burgers", preco: 42.00, desc: "Pão australiano, blend 160g, creme de gorgonzola e cebola caramelizada.", img: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=500&auto=format&fit=crop&q=60" },
+                { id: 5, nome: "FRITAS CORE", categoria: "Acompanhamentos", preco: 16.00, desc: "Batatas super crocantes com sal de parrilla.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 6, nome: "FRITAS RÚSTICAS", categoria: "Acompanhamentos", preco: 22.00, desc: "Cortes grossos com maionese trufada.", img: "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=500&auto=format&fit=crop&q=60" },
+                { id: 7, nome: "Kikão Simples", categoria: "Hotdogs da Casa", preco: 8.00, desc: "Pão de Kikão, molho de salsicha, maionese e Ketchup, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 8, nome: "Kikão de Bacon (Especial)", categoria: "Hotdogs da Casa", preco: 12.00, desc: "Pão de Kikão, molho de salsicha, maionese e Ketchup, batata palha, queijo ralado e Bacon", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 9, nome: "Kikão de Calabresa (Especial)", categoria: "Hotdogs da Casa", preco: 12.00, desc: "Pão de Kikão, molho de salsicha, maionese e Ketchup, batata palha, queijo ralado e Calabresa", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 10, nome: "Kikão de Carne (Especial)", categoria: "Hotdogs da Casa", preco: 15.00, desc: "Pão de Kikão, carne na chapa, presunto e queijo maionese e Ketchup, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 11, nome: "Kikão de Salsicha (Especial)", categoria: "Hotdogs da Casa", preco: 10.00, desc: "Pão de Kikão, molho de salsicha, maionese e Ketchup, Presunto e Queijo, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 12, nome: "Kikão de Salsicha com Carne na Chapa", categoria: "Hotdogs da Casa", preco: 18.00, desc: "Pão de Kikão, molho de salsicha, Carne na chapa, Presunto e Queijo maionese e Ketchup, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 13, nome: "Misto Simples", categoria: "Opções Simples", preco: 5.00, desc: "2 unidades de Pão de Forma, Queijo e Presunto", img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500&auto=format&fit=crop&q=60" },
+                { id: 14, nome: "Mistão Simples", categoria: "Opções Simples", preco: 7.00, desc: "3 unidades de Pão de Forma, Queijo e Presunto", img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500&auto=format&fit=crop&q=60" },
+                { id: 15, nome: "Misto Duplo", categoria: "Opções Simples", preco: 9.00, desc: "4 unidades de Pão de Forma, Queijo e Presunto", img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500&auto=format&fit=crop&q=60" },
+                { id: 16, nome: "X Americano", categoria: "Opções Simples", preco: 9.00, desc: "3 unidades de Pão de Forma, Queijo e Presunto, ovo, tomate e alface", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 17, nome: "X Bauru", categoria: "Opções Simples", preco: 6.00, desc: "Pão de Hambúrguer, queijo, presunto, ovo, alface e tomate", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 18, nome: "X Maionese", categoria: "Opções Simples", preco: 6.00, desc: "Pão Bola, Carne de hambúrguer, presunto, queijo, alface e tomate", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 19, nome: "X Salada", categoria: "Cardápio Sanduíches", preco: 10.00, desc: "Pão de Hambúrguer, Carne de Hambúrguer, queijo, presunto, ovo, tomate e alface", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 20, nome: "X Salada Duplo", categoria: "Cardápio Sanduíches", preco: 15.00, desc: "Pão de Hambúrguer, 2 Carne de Hambúrguer, queijo, presunto, ovo, tomate e alface", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 21, nome: "Hambúrguer Artesanal", categoria: "Cardápio Sanduíches", preco: 15.00, desc: "Pão Bola, Carne Caseira 100g, cheddar, ovo, queijo, presunto, tomate e alface", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 22, nome: "X Bacon", categoria: "Cardápio Sanduíches", preco: 15.00, desc: "Pão de Hambúrguer, Carne de Hambúrguer, queijo, presunto, ovo, bacon, alface e Tomate", img: "https://images.unsplash.com/photo-1553979459-d2229cdc743b?w=500&auto=format&fit=crop&q=60" },
+                { id: 23, nome: "X Salsicha", categoria: "Cardápio Sanduíches", preco: 12.00, desc: "Pão de Hambúrguer, Carne de Hambúrguer, queijo, presunto, ovo, salsicha, alface e Tomate", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 24, nome: "X Calabresa", categoria: "Cardápio Sanduíches", preco: 15.00, desc: "Pão de Hambúrguer, Carne de Hambúrguer, queijo, presunto, ovo, Calabresa, alface e Tomate", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 25, nome: "Burguer Premium", categoria: "Cardápio Sanduíches", preco: 25.00, desc: "Pão Brioche, Hambúrguer de 120g, ovo, presunto, queijo cheddar, molho especial, alface e tomate.", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 26, nome: "Burguer Cheddar (Duplo)", categoria: "Cardápio Sanduíches", preco: 27.00, desc: "Pão Brioche, 2 Carne Smash de 100g, cheddar, e cebola caramelizada.", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 27, nome: "Burguer Cheddar Duplo Bacon", categoria: "Cardápio Sanduíches", preco: 27.00, desc: "Pão Brioche, 2 Carne Smash de 100g, cheddar, cebola caramelizada e Bacon", img: "https://images.unsplash.com/photo-1553979459-d2229cdc743b?w=500&auto=format&fit=crop&q=60" },
+                { id: 28, nome: "Hámburguer Artesanal Especial", categoria: "Cardápio Sanduíches", preco: 20.00, desc: "Pão bola, carne caseira de 100g, ovo, presunto, queijo, cheddar, bacon, cebola caramelizada, alface e tomate", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 29, nome: "X Tudão", categoria: "Cardápio Sanduíches", preco: 25.00, desc: "Pão bola, 2 carne caseira de 100g, ovo, presunto, queijo, bacon, calabresa, salsicha, tomate e alface", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 30, nome: "X Tudo", categoria: "Cardápio Sanduíches", preco: 22.00, desc: "Pão bola, 1 carne caseira de 100g, ovo, presunto, queijo, bacon, calabresa, salsicha, tomate e alface", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 31, nome: "Mega Kikão", categoria: "Cardápio Sanduíches", preco: 25.00, desc: "Pão de Kikão de 36cm, 3 salsicha, carne na chapa, calabresa, queijo ketchup, maionese, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 32, nome: "Mega Kikão Especial", categoria: "Cardápio Sanduíches", preco: 23.00, desc: "Pão de Kikão de 36cm, 3 salsicha, calabresa, queijo ketchup, maionese, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 33, nome: "Mega Kikão Bacon", categoria: "Cardápio Sanduíches", preco: 23.00, desc: "Pão de Kikão de 36cm, 3 salsicha, Bacon, calabresa, queijo ketchup, maionese, batata palha e queijo ralado", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 34, nome: "X Frango", categoria: "Cardápio Sanduíches", preco: 20.00, desc: "Pão de Hambúrguer, Filé de Peito, queijo, presunto, ovo, tomate e alface", img: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?w=500&auto=format&fit=crop&q=60" },
+                { id: 35, nome: "X Filé", categoria: "Cardápio Sanduíches", preco: 25.00, desc: "Pão de Hambúrguer, Filé de Carne, queijo, presunto, ovo, tomate e alface", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 36, nome: "X Banana", categoria: "Cardápio Sanduíches", preco: 15.00, desc: "Pão de hambúrguer, carne de hambúrguer, banana frita, queijo, presunto, ovo, tomate e alface", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 37, nome: "Burguer Cheddar", categoria: "Burgers Especiais", preco: 15.00, desc: "Pão Brioche, Carne Smash de 100g, cheddar, cebola caramelizada", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 38, nome: "Burguer Cheddar Bacon", categoria: "Burgers Especiais", preco: 18.00, desc: "Pão Brioche, Carne Smash de 100g, cheddar, cebola caramelizada e Bacon", img: "https://images.unsplash.com/photo-1553979459-d2229cdc743b?w=500&auto=format&fit=crop&q=60" },
+                { id: 39, nome: "Burguer Braw", categoria: "Burgers Especiais", preco: 28.00, desc: "Pão Brioche, cheddar, carne artesanal de 100g, cebola caramelizada, carne na chapa, queijo mussarela.", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 40, nome: "Burguer Premium Duplo", categoria: "Burgers Especiais", preco: 28.00, desc: "Pão Brioche, 2 Carne Smash 100g, ovo, presunto, queijo, molho especial, cheddar, cebola caramelizada, tomate e alface", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 41, nome: "Triplo Cheddar", categoria: "Burgers Especiais", preco: 28.00, desc: "Pão Brioche, 3 Carne Smash 100g, queijo Cheddar, cebola caramelizada e molho especial", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 42, nome: "Triplo Cheddar Bacon", categoria: "Burgers Especiais", preco: 32.00, desc: "Pão Brioche, 3 Carne Smash 100g, queijo Cheddar, cebola caramelizada, Bacon e molho especial", img: "https://images.unsplash.com/photo-1553979459-d2229cdc743b?w=500&auto=format&fit=crop&q=60" },
+                { id: 43, nome: "Combo 1", categoria: "Combos Braw", preco: 35.00, desc: "4 xsaladas Tradicionais com refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=500&auto=format&fit=crop&q=60" },
+                { id: 44, nome: "Combo 2", categoria: "Combos Braw", preco: 28.00, desc: "5 Kikão Simples com refrigerante de 1L", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 45, nome: "Combo 3", categoria: "Combos Braw", preco: 45.00, desc: "4 Hambúrguer Artesanais com refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 46, nome: "Combo 4", categoria: "Combos Braw", preco: 30.00, desc: "2 Xsaladas Tradicionais com Refrigerante de 1L", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 47, nome: "Combo 5", categoria: "Combos Braw", preco: 40.00, desc: "3 Kikão de Carne na Chapa Especial com refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1619740455993-9e612b1af08a?w=500&auto=format&fit=crop&q=60" },
+                { id: 48, nome: "Combo 6", categoria: "Combos Braw", preco: 22.00, desc: "1 Xsalada Tradicional e 1 Kikão Simples com refrigerante de 1L", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 49, nome: "Combo 7", categoria: "Combos Braw", preco: 50.00, desc: "3 Xsaladas Tradicionais, 3 Kikão Simples, Batata P e refrigerante de 1L", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 50, nome: "Combo 8", categoria: "Combos Braw", preco: 35.00, desc: "2 Xsalada Tradicional, 2 Mistão Simples com reffrigerante de 1L", img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500&auto=format&fit=crop&q=60" },
+                { id: 51, nome: "Combo 9", categoria: "Combos Braw", preco: 20.00, desc: "1 Xsalada, 1 Batata P e uma Lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 52, nome: "Combo 10", categoria: "Combos Braw", preco: 43.00, desc: "2 X Tudo com refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=60" },
+                { id: 53, nome: "Combo 11", categoria: "Combos Braw", preco: 28.00, desc: "1 X Tudo, 1 Batata P e 1 Lata de Refrigerante", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 54, nome: "Combo 12", categoria: "Combos Braw", preco: 23.00, desc: "2 Xsalada Tradicional com refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 55, nome: "Combo 13", categoria: "Combos Braw", preco: 25.00, desc: "2 Xsalada Tradicional 1 Batata P e um Refrigerante de 1L", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 56, nome: "Combo 14", categoria: "Combos Braw", preco: 22.00, desc: "2 Kikão, 1 Batata P e um Refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 57, nome: "Combo 15", categoria: "Combos Braw", preco: 30.00, desc: "3 Xsalada Tradicional com um Refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=60" },
+                { id: 58, nome: "Combo 16", categoria: "Combos Braw", preco: 24.00, desc: "1 Burguer Cheddar, 1 Batata P el Lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 59, nome: "Combo 17", categoria: "Combos Braw", preco: 30.00, desc: "1 Burguer Cheddar Duplo, 1 Batata P e 1 Lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 60, nome: "Combo 18", categoria: "Combos Braw", preco: 25.00, desc: "1 Hambúrguer Artesanal, 1 Batata P e uma lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 61, nome: "Combo 19", categoria: "Combos Braw", preco: 30.00, desc: "1 Burguer Premium, 1 Batata P e 1 Lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 62, nome: "Combo 20", categoria: "Combos Braw", preco: 40.00, desc: "3 Hamburguer Artesanal com Refrigerante de 1,5L", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=60" },
+                { id: 63, nome: "Combo 21", categoria: "Combos Braw", preco: 40.00, desc: "2 Burguer Cheddar, 1 Batata P e uma Coca-Cola de 1L", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 64, nome: "Combo 22", categoria: "Combos Braw", preco: 28.00, desc: "1 Hambúrguer Artesanal Especial, 1 Batata P e 1 lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 65, nome: "Combo 23", categoria: "Combos Braw", preco: 30.00, desc: "1 Burguer Cheddar Bacon Duplo, 1 Batata P e 1 Lata de Refrigerante.", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 66, nome: "Combo 24", categoria: "Combos Braw", preco: 50.00, desc: "5 Xsaladas Tradicionais com um Refrigirante de 1,5L + batata p", img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500&auto=format&fit=crop&q=60" },
+                { id: 67, nome: "Pizza Portuguesa", categoria: "Pizzas Tradicionais", preco: 35.00, desc: "Deliciosa Pizza Portuguesa tradicional", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500&auto=format&fit=crop&q=60" },
+                { id: 68, nome: "Pizza de Calabresa", categoria: "Pizzas Tradicionais", preco: 35.00, desc: "Deliciosa Pizza de Calabresa tradicional", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500&auto=format&fit=crop&q=60" },
+                { id: 69, nome: "Pizza de Mussarela", categoria: "Pizzas Tradicionais", preco: 35.00, desc: "Deliciosa Pizza de Mussarela tradicional", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=500&auto=format&fit=crop&q=60" },
+                { id: 70, nome: "Refrigerante 350ml", categoria: "Refrigerantes & Bebidas", preco: 6.00, desc: "Coca-Cola, Coca-Cola Zero, Fanta Laranja e Fanta Uva.", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=60" },
+                { id: 71, nome: "Refrigerante 1L (Fanta)", categoria: "Refrigerantes & Bebidas", preco: 8.00, desc: "Coca-Cola, Fanta Uva e Fanta Laranja.", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=60" },
+                { id: 72, nome: "Refrigerante 1L (Baré/Guaraná)", categoria: "Refrigerantes & Bebidas", preco: 7.00, desc: "Baré, Pepsi e Guaraná Antártica.", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=60" },
+                { id: 73, nome: "Coca-Cola 600ml", categoria: "Refrigerantes & Bebidas", preco: 8.00, desc: "Coca-Cola 600ml gelada.", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=60" },
+                { id: 74, nome: "Coca-Cola 2L", categoria: "Refrigerantes & Bebidas", preco: 12.00, desc: "Coca-Cola 2 Litros gelada.", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=60" },
+                { id: 75, nome: "Água Mineral 500ml", categoria: "Refrigerantes & Bebidas", preco: 2.00, desc: "Água mineral sem gás 500ml", img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=500&auto=format&fit=crop&q=60" },
+                { id: 76, nome: "Água Mineral 2L", categoria: "Refrigerantes & Bebidas", preco: 6.00, desc: "Água mineral sem gás 2 litros", img: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=500&auto=format&fit=crop&q=60" },
+                { id: 77, nome: "Suco Jarra 1L", categoria: "Refrigerantes & Bebidas", preco: 25.00, desc: "Goiaba, tapereba, maracujá, genipapo, abacaxi, graviola e cupuaçu", img: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=500&auto=format&fit=crop&q=60" },
+                { id: 78, nome: "Suco 500ml", categoria: "Refrigerantes & Bebidas", preco: 12.00, desc: "Goiaba, tapereba, maracujá, genipapo, abacaxi, graviola e cupuaçu", img: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=500&auto=format&fit=crop&q=60" },
+                { id: 79, nome: "Salada de Frutas 500ml", categoria: "Refrigerantes & Bebidas", preco: 15.00, desc: "Deliciosa salada de frutas fresca 500ml", img: "https://images.unsplash.com/photo-1519996529931-28324d5a630e?w=500&auto=format&fit=crop&q=60" }
+            ],
+            entregadores: [],
+            cupons: [
+                { codigo: "BEMVINDO10", tipo: "porcentagem", valor: 10 }
+            ],
+            pedidos: []
+        };
+
+        function formatarSlug(input) {
+            input.value = input.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+        }
+
+        function sugerirSlug() {
+            const nome = document.getElementById('cad-nome-loja').value;
+            const slugInput = document.getElementById('cad-slug');
+            if (document.activeElement !== slugInput) {
+                slugInput.value = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+            }
+        }
+
+        async function registrarNovaLoja() {
+            const btnSubmit = document.getElementById('btn-submit');
+            
+            const nomeDono = document.getElementById('cad-nome-dono').value.trim();
+            const nomeLoja = document.getElementById('cad-nome-loja').value.trim();
+            const whatsapp = document.getElementById('cad-whatsapp').value.trim();
+            const slug = document.getElementById('cad-slug').value.trim();
+            const email = document.getElementById('cad-email').value.trim();
+            const senha = document.getElementById('cad-senha').value;
+
+            if(!nomeLoja || !slug || !email || !senha || !whatsapp) return;
+
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> CRIANDO SUA CONTA...';
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-70');
+
+            try {
+                // 1. Checar se o Slug já existe
+                const { data: slugExistente } = await supabaseClient
+                    .from('lojas_saas')
+                    .select('slug')
+                    .eq('slug', slug)
+                    .maybeSingle();
+
+                if (slugExistente) {
+                    throw new Error("Este link já está em uso. Escolha outro nome para o link.");
+                }
+
+                // 2. Criar conta no Supabase Auth
+                const { data: authData, error: authError } = await supabaseClient.auth.signUp({
+                    email: email,
+                    password: senha,
+                    options: { data: { full_name: nomeDono } }
+                });
+
+                if (authError) throw new Error(authError.message);
+                if (!authData.user) throw new Error("Erro ao criar utilizador.");
+
+                // 3. Preparar os dados iniciais da loja
+                let dadosIniciais = JSON.parse(JSON.stringify(dadosIniciaisPadrao));
+                dadosIniciais.config.whatsapp = whatsapp.replace(/[^0-9]/g, '');
+
+                // 4. Inserir Loja na tabela lojas_saas
+                const { error: insertError } = await supabaseClient
+                    .from('lojas_saas')
+                    .insert([{
+                        dono_id: authData.user.id,
+                        slug: slug,
+                        nome_loja: nomeLoja,
+                        slogan: "O melhor sabor da região",
+                        dados: dadosIniciais
+                    }]);
+
+                if (insertError) throw new Error("Erro ao criar loja no banco: " + insertError.message);
+
+                alert(`Parabéns, ${nomeDono}! A loja "${nomeLoja}" foi criada com sucesso.\n\nVocê será redirecionado para o seu Painel de Gestão.`);
+                window.location.href = "admin.html";
+
+            } catch (erro) {
+                alert("⚠️ Erro no Registo: " + erro.message);
+                btnSubmit.innerHTML = 'CADASTRAR MINHA LOJA <i class="fa-solid fa-arrow-right"></i>';
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-70');
+            }
+        }
+    </script>
+</body>
+</html>
