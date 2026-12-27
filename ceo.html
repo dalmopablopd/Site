@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Master - Braw Lanche SaaS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ["Cinzel", "serif"],
+                        inter: ["Inter", "sans-serif"],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen antialiased pb-16">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- TELA DE LOGIN EXCLUSIVA DO SUPER ADMIN     -->
+    <!-- ========================================== -->
+    <div id="tela-login" class="fixed inset-0 bg-zinc-950 flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-sm bg-zinc-900 border border-amber-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-fade-in">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg">
+                    <i class="fa-solid fa-crown text-2xl text-white"></i>
+                </div>
+                <h1 class="font-cinzel font-black text-xl text-amber-400 tracking-wider">PAINEL MASTER</h1>
+                <p class="text-xs text-zinc-400">Acesso exclusivo do administrador SaaS.</p>
+            </div>
+            <form onsubmit="event.preventDefault(); fazerLoginMaster();" class="space-y-3">
+                <input type="email" id="login-email" required placeholder="E-mail Master" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                <input type="password" id="login-senha" required placeholder="Senha" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                <button type="submit" id="btn-login" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white font-bold py-3.5 rounded-2xl text-sm shadow-lg transition">
+                    Entrar no Painel Master
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PAINEL PRINCIPAL (CARDS + GAVETA LATERAL)  -->
+    <!-- ========================================== -->
+    <div id="tela-painel" class="hidden max-w-6xl mx-auto px-4 pt-5 space-y-5 animate-fade-in">
+        <!-- Cabeçalho -->
+        <header class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shrink-0 shadow-lg">
+                    <i class="fa-solid fa-crown text-white text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-cinzel font-black text-base sm:text-xl text-amber-400 tracking-wide truncate">PAINEL MASTER</h1>
+                    <p id="master-email-label" class="text-[11px] text-zinc-400 truncate">pablocarvalho1478@gmail.com</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="abrirModalSql()" title="Permissão SQL" class="w-10 h-10 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 flex items-center justify-center transition">
+                    <i class="fa-solid fa-key text-sm"></i>
+                </button>
+                <button onclick="exportarCsv()" title="Exportar CSV" class="w-10 h-10 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 flex items-center justify-center transition">
+                    <i class="fa-solid fa-file-csv text-sm"></i>
+                </button>
+                <button onclick="carregarLojas()" title="Atualizar" class="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 flex items-center justify-center transition">
+                    <i class="fa-solid fa-rotate text-sm"></i>
+                </button>
+                <button onclick="logoutMaster()" title="Sair" class="w-10 h-10 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 flex items-center justify-center transition">
+                    <i class="fa-solid fa-arrow-right-from-bracket text-sm"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- KPIs + MRR Mensal -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                <p class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Total de Lojas</p>
+                <h2 id="kpi-total" class="text-2xl font-black text-white mt-1">0</h2>
+            </div>
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Lojas Ativas</p>
+                <h2 id="kpi-ativas" class="text-2xl font-black text-emerald-400 mt-1">0</h2>
+            </div>
+            <div class="bg-zinc-900 border border-emerald-500/30 rounded-2xl p-4 col-span-2 lg:col-span-1 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">MRR Mensal</p>
+                    <input type="number" step="0.1" id="input-mensalidade" value="49.90" oninput="atualizarMrr()" class="w-20 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-0.5 text-right text-xs font-bold text-amber-400 focus:outline-none focus:border-amber-500">
+                </div>
+                <h2 id="kpi-mrr" class="text-2xl font-black text-emerald-400 mt-1">R$ 0,00</h2>
+            </div>
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                <p class="text-[10px] font-bold text-red-400 uppercase tracking-wider">Bloqueadas</p>
+                <h2 id="kpi-bloqueadas" class="text-2xl font-black text-red-400 mt-1">0</h2>
+            </div>
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                <p class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Teste / Expir.</p>
+                <h2 id="kpi-teste" class="text-2xl font-black text-amber-400 mt-1">0</h2>
+            </div>
+        </section>
+
+        <!-- Busca e Filtros -->
+        <section class="space-y-3">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+                <input type="text" id="input-busca" oninput="renderizarLojas()" placeholder="Buscar por loja, link, WhatsApp ou quem indicou..." class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl py-3 pl-11 pr-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+            </div>
+            <div class="flex bg-zinc-900 border border-zinc-800 rounded-2xl p-1 gap-1 overflow-x-auto">
+                <button onclick="setFiltro('todas')" id="filtro-todas" class="flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white transition">Todas</button>
+                <button onclick="setFiltro('teste')" id="filtro-teste" class="flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">Teste 7d</button>
+                <button onclick="setFiltro('ativas')" id="filtro-ativas" class="flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">Pagas</button>
+                <button onclick="setFiltro('bloqueadas')" id="filtro-bloqueadas" class="flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition">Bloqueadas</button>
+            </div>
+        </section>
+
+        <!-- Grid de Cards das Lojas -->
+        <section id="lista-lojas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="col-span-full py-12 text-center text-zinc-500 text-sm">Carregando lojas...</div>
+        </section>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL SQL (PERMISSÕES SUPABASE)            -->
+    <!-- ========================================== -->
+    <div id="modal-sql" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg bg-zinc-900 border border-amber-500/40 rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-amber-400 text-sm"><i class="fa-solid fa-database mr-1.5"></i> Permissão SQL do Super Admin</h3>
+                <button onclick="fecharModalSql()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-zinc-400">Execute este comando no <strong>SQL Editor</strong> do Supabase caso precise renovar suas permissões globais.</p>
+            <textarea id="texto-sql-master" readonly rows="6" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-[11px] font-mono text-emerald-400 select-all">CREATE POLICY "SuperAdmin gerencia tudo" ON lojas_saas FOR ALL USING (auth.jwt() ->> 'email' = 'pablocarvalho1478@gmail.com');
+CREATE POLICY "SuperAdmin gerencia pedidos" ON pedidos_seguros FOR ALL USING (auth.jwt() ->> 'email' = 'pablocarvalho1478@gmail.com');</textarea>
+            <div class="flex gap-2">
+                <button onclick="copiarSqlMaster()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl text-xs transition">Copiar SQL</button>
+                <button onclick="fecharModalSql()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-4 py-2.5 rounded-xl text-xs transition">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- GAVETA LATERAL (DADOS DO CLIENTE + RESET)  -->
+    <!-- ========================================== -->
+    <div id="drawer-overlay" onclick="fecharDrawerCliente()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[80] hidden"></div>
+    <aside id="drawer-cliente" class="fixed top-0 right-0 h-full w-full max-w-md bg-zinc-950 border-l border-zinc-800 z-[90] translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+        <div class="p-5 border-b border-zinc-800 flex items-center justify-between shrink-0">
+            <div>
+                <p class="text-[10px] font-bold text-amber-400 uppercase tracking-widest">Dados do Cliente</p>
+                <h3 id="drw-nome-loja" class="font-bold text-lg text-white">Loja</h3>
+            </div>
+            <button onclick="fecharDrawerCliente()" class="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="drw-conteudo" class="flex-1 overflow-y-auto p-5 pb-28 space-y-4"></div>
+    </aside>
+
+    <script>
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co';
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const EMAIL_MASTER = 'pablocarvalho1478@gmail.com';
+        let todasLojas = [];
+        let filtroAtual = 'todas';
+
+        function mostrarToast(msg, tipo = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const cor = tipo === 'error' ? 'bg-red-600 border-red-500' : 'bg-emerald-600 border-emerald-500';
+            el.className = `${cor} text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl border animate-fade-in`;
+            el.innerText = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function copiarTexto(texto, label = 'Copiado!') {
+            if (!texto) return;
+            navigator.clipboard?.writeText(texto).catch(() => {});
+            mostrarToast(label);
+        }
+
+        function abrirModalSql() { document.getElementById('modal-sql').classList.remove('hidden'); }
+        function fecharModalSql() { document.getElementById('modal-sql').classList.add('hidden'); }
+        function copiarSqlMaster() {
+            const t = document.getElementById('texto-sql-master');
+            t.select();
+            navigator.clipboard?.writeText(t.value).catch(() => {});
+            mostrarToast('SQL copiado!');
+        }
+
+        window.onload = async function() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session && session.user && session.user.email?.toLowerCase() === EMAIL_MASTER) {
+                document.getElementById('tela-login').classList.add('hidden');
+                document.getElementById('tela-painel').classList.remove('hidden');
+                document.getElementById('master-email-label').innerText = session.user.email;
+                carregarLojas();
+            }
+        };
+
+        async function fazerLoginMaster() {
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const senha = document.getElementById('login-senha').value;
+            const btn = document.getElementById('btn-login');
+
+            if (email !== EMAIL_MASTER) {
+                mostrarToast('Acesso restrito ao administrador master.', 'error');
+                return;
+            }
+            btn.disabled = true;
+            btn.innerText = 'Verificando...';
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: senha });
+                if (error) throw error;
+                document.getElementById('tela-login').classList.add('hidden');
+                document.getElementById('tela-painel').classList.remove('hidden');
+                document.getElementById('master-email-label').innerText = data.user.email;
+                carregarLojas();
+            } catch (err) {
+                mostrarToast(err.message || 'Erro no login.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Entrar no Painel Master';
+            }
+        }
+
+        async function logoutMaster() {
+            await supabaseClient.auth.signOut();
+            document.getElementById('tela-painel').classList.add('hidden');
+            document.getElementById('tela-login').classList.remove('hidden');
+        }
+
+        function obterStatusLoja(loja) {
+            const d = loja.dados || {};
+            if (d.bloqueada === true) return 'bloqueada';
+            if (d.plano === 'ativo') return 'ativo';
+            if (d.expira_em && new Date() > new Date(d.expira_em)) return 'bloqueada';
+            return 'teste';
+        }
+
+        async function carregarLojas() {
+            const { data, error } = await supabaseClient.from('lojas_saas').select('*').order('id', { ascending: false });
+            if (error) {
+                mostrarToast('Erro ao carregar lojas: ' + error.message, 'error');
+                return;
+            }
+            todasLojas = data || [];
+            atualizarKpis();
+            renderizarLojas();
+        }
+
+        function atualizarKpis() {
+            const total = todasLojas.length;
+            const ativas = todasLojas.filter(l => obterStatusLoja(l) === 'ativo').length;
+            const bloqueadas = todasLojas.filter(l => obterStatusLoja(l) === 'bloqueada').length;
+            const testes = todasLojas.filter(l => obterStatusLoja(l) === 'teste').length;
+            document.getElementById('kpi-total').innerText = total;
+            document.getElementById('kpi-ativas').innerText = ativas;
+            document.getElementById('kpi-bloqueadas').innerText = bloqueadas;
+            document.getElementById('kpi-teste').innerText = testes;
+            atualizarMrr();
+        }
+
+        function atualizarMrr() {
+            const ativas = todasLojas.filter(l => obterStatusLoja(l) === 'ativo').length;
+            const valor = parseFloat(document.getElementById('input-mensalidade').value) || 0;
+            const mrr = ativas * valor;
+            document.getElementById('kpi-mrr').innerText = `R$ ${mrr.toFixed(2).replace('.', ',')}`;
+        }
+
+        function setFiltro(f) {
+            filtroAtual = f;
+            ['todas', 'teste', 'ativas', 'bloqueadas'].forEach(id => {
+                const btn = document.getElementById(`filtro-${id}`);
+                btn.className = id === f
+                    ? 'flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white transition'
+                    : 'flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition';
+            });
+            renderizarLojas();
+        }
+
+        function renderizarLojas() {
+            const busca = (document.getElementById('input-busca').value || '').toLowerCase();
+            const container = document.getElementById('lista-lojas');
+
+            const filtradas = todasLojas.filter(l => {
+                const d = l.dados || {};
+                const st = obterStatusLoja(l);
+                const matchFiltro = filtroAtual === 'todas' || (filtroAtual === 'ativas' ? st === 'ativo' : st === filtroAtual);
+                const texto = `${l.nome_loja} ${l.slug} ${d.config?.whatsapp || ''} ${d.indicado_por || ''} ${d.dono_nome || ''}`.toLowerCase();
+                return matchFiltro && texto.includes(busca);
+            });
+
+            if (filtradas.length === 0) {
+                container.innerHTML = `<div class="col-span-full py-12 text-center text-zinc-500 text-sm">Nenhuma loja encontrada.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtradas.map(l => {
+                const d = l.dados || {};
+                const st = obterStatusLoja(l);
+                const badge = st === 'ativo'
+                    ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i class="fa-solid fa-crown mr-1"></i>Plano Ativo</span>`
+                    : (st === 'teste'
+                        ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Teste 7d</span>`
+                        : `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">Bloqueada</span>`);
+                const criadaEm = l.created_at ? new Date(l.created_at).toLocaleDateString('pt-BR') : '--/--';
+                const qtdProd = Array.isArray(d.produtos) ? d.produtos.length : 0;
+                const whats = d.config?.whatsapp || '--';
+
+                return `
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-lg">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <h3 class="font-bold text-base text-white truncate">${l.nome_loja}</h3>
+                                    <p class="text-xs font-mono text-amber-400 truncate">?loja=${l.slug}</p>
+                                    <p class="text-[11px] text-zinc-400 mt-1"><i class="fa-regular fa-user mr-1"></i>${d.dono_nome || 'Dono'}</p>
+                                </div>
+                                ${badge}
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-2.5 text-center">
+                                <div>
+                                    <p class="text-[9px] text-zinc-500 uppercase font-bold">Criada</p>
+                                    <p class="text-[11px] font-bold text-zinc-200 mt-0.5">${criadaEm}</p>
+                                </div>
+                                <div class="border-x border-zinc-800">
+                                    <p class="text-[9px] text-zinc-500 uppercase font-bold">Produtos</p>
+                                    <p class="text-[11px] font-bold text-amber-400 mt-0.5">${qtdProd}</p>
+                                </div>
+                                <div>
+                                    <p class="text-[9px] text-zinc-500 uppercase font-bold">WhatsApp</p>
+                                    <p class="text-[10px] font-bold text-zinc-200 mt-0.5 truncate">${whats}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="abrirDrawerCliente(${l.id})" class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-id-card"></i> Dados do Cliente
+                            </button>
+                            <button onclick="renovar30Dias(${l.id})" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-calendar-plus"></i> +30 Dias
+                            </button>
+                            <button onclick="abrirCardapioLoja('${l.slug}')" class="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-amber-400"></i> Ver Loja
+                            </button>
+                            <button onclick="cobrarWhatsapp('${l.nome_loja.replace(/'/g, '')}', '${whats}')" class="bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-700/40 text-emerald-400 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-brands fa-whatsapp"></i> Cobrar
+                            </button>
+                            <button onclick="liberarPlanoPago(${l.id})" class="col-span-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-crown"></i> ${st === 'ativo' ? 'Plano Pago Ativo' : 'Liberar Plano Pago'}
+                            </button>
+                            <button onclick="alternarBloqueio(${l.id})" class="col-span-2 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 ${st === 'bloqueada' ? 'text-emerald-400' : 'text-red-400'} font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid ${st === 'bloqueada' ? 'fa-unlock' : 'fa-ban'}"></i> ${st === 'bloqueada' ? 'Desbloquear Loja' : 'Bloquear Loja'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function cobrarWhatsapp(nomeLoja, whatsapp) {
+            const num = String(whatsapp || '').replace(/\D/g, '');
+            if (!num) { mostrarToast('WhatsApp não informado.', 'error'); return; }
+            const msg = encodeURIComponent(`Olá! Tudo bem? Passando para falar sobre a assinatura do seu cardápio digital *${nomeLoja}*.`);
+            window.open(`https://wa.me/55${num.startsWith('55') ? num.slice(2) : num}?text=${msg}`, '_blank');
+        }
+
+        async function liberarPlanoPago(idLoja) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+            const novosDados = JSON.parse(JSON.stringify(loja.dados || {}));
+            novosDados.plano = 'ativo';
+            novosDados.bloqueada = false;
+            delete novosDados.expira_em;
+
+            const { error } = await supabaseClient.from('lojas_saas').update({ dados: novosDados }).eq('id', idLoja);
+            if (error) { mostrarToast('Erro ao liberar plano pago.', 'error'); return; }
+            loja.dados = novosDados;
+            atualizarKpis();
+            renderizarLojas();
+            mostrarToast(`Plano Pago liberado para ${loja.nome_loja}!`);
+        }
+
+        function abrirCardapioLoja(slug) {
+            const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+            window.open(`${baseUrl}index.html?loja=${slug}`, '_blank');
+        }
+
+        function abrirDrawerCliente(idLoja) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+            const d = loja.dados || {};
+            const emailCliente = d.dono_email || 'Não registrado';
+            const donoNome = d.dono_nome || 'Não informado';
+            const whats = d.config?.whatsapp || 'Não informado';
+            const criadaEm = loja.created_at ? new Date(loja.created_at).toLocaleDateString('pt-BR') : '--/--/----';
+            const vencimento = d.expira_em ? new Date(d.expira_em).toLocaleDateString('pt-BR') : 'Sem vencimento';
+            const pix = d.config?.chavePix || 'Não configurada';
+            const taxaKm = Number(d.config?.taxaKm || 2).toFixed(2).replace('.', ',');
+            const kmGratis = d.config?.kmGratis ?? 0;
+            const endereco = d.config?.enderecoBase || 'Não cadastrado';
+            const indicado = d.indicado_por || 'Cadastro direto';
+            const notas = d.notas_master || '';
+
+            document.getElementById('drw-nome-loja').innerText = loja.nome_loja;
+            document.getElementById('drw-conteudo').innerHTML = `
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2.5 text-xs">
+                    <div class="flex justify-between items-center gap-2 border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">E-mail de Login:</span>
+                        <button onclick="copiarTexto('${emailCliente}', 'E-mail copiado!')" class="text-amber-400 font-bold truncate">${emailCliente} <i class="fa-regular fa-copy ml-1"></i></button>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Nome do Dono:</span>
+                        <span class="text-white font-semibold">${donoNome}</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">WhatsApp:</span>
+                        <button onclick="copiarTexto('${whats}', 'WhatsApp copiado!')" class="text-white font-semibold">${whats} <i class="fa-regular fa-copy ml-1 text-zinc-500"></i></button>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Link do Cardápio:</span>
+                        <span class="text-amber-400 font-mono">?loja=${loja.slug}</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Criada em:</span>
+                        <span class="text-white font-semibold">${criadaEm}</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Vencimento:</span>
+                        <span class="text-emerald-400 font-bold">${vencimento}</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Chave PIX:</span>
+                        <span class="text-emerald-400 font-semibold truncate max-w-[190px]">${pix}</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Frete / Grátis:</span>
+                        <span class="text-white font-semibold">R$ ${taxaKm} / km • Grátis ${kmGratis} km</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-zinc-800 pb-2">
+                        <span class="text-zinc-400">Endereço Base:</span>
+                        <span class="text-zinc-300 text-right max-w-[190px] truncate">${endereco}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-zinc-400">Quem indicou:</span>
+                        <span class="text-indigo-300 font-semibold">${indicado}</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider ml-1">Anotações Internas (Privado)</label>
+                    <textarea id="drw-notas-input" rows="3" placeholder="Ex: Pagou PIX dia 26, combinou R$ 39,90..." class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-xs text-white focus:outline-none focus:border-amber-500">${notas}</textarea>
+                </div>
+
+                <button onclick="salvarNotasCliente(${loja.id})" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> Salvar Anotações
+                </button>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="renovar30Dias(${loja.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-calendar-plus"></i> +30 Dias
+                    </button>
+                    <button onclick="abrirCardapioLoja('${loja.slug}')" class="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-amber-400"></i> Ver Loja
+                    </button>
+                </div>
+
+                <button onclick="enviarResetSenha('${emailCliente}')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-key"></i> Enviar Reset de Senha (E-mail)
+                </button>
+            `;
+
+            document.getElementById('drawer-overlay').classList.remove('hidden');
+            document.getElementById('drawer-cliente').classList.remove('translate-x-full');
+        }
+
+        function fecharDrawerCliente() {
+            document.getElementById('drawer-overlay').classList.add('hidden');
+            document.getElementById('drawer-cliente').classList.add('translate-x-full');
+        }
+
+        // Envia link oficial e seguro do Supabase para o cliente redefinir apenas a senha
+        async function enviarResetSenha(emailCliente) {
+            if (!emailCliente || !emailCliente.includes('@')) {
+                mostrarToast('E-mail do cliente inválido ou não registrado.', 'error');
+                return;
+            }
+            try {
+                const { error } = await supabaseClient.auth.resetPasswordForEmail(emailCliente);
+                if (error) throw error;
+                mostrarToast(`Link de redefinição enviado para ${emailCliente}!`);
+            } catch (erro) {
+                mostrarToast(erro.message || 'Erro ao enviar e-mail de redefinição.', 'error');
+            }
+        }
+
+        async function salvarNotasCliente(idLoja) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+            const novosDados = JSON.parse(JSON.stringify(loja.dados || {}));
+            novosDados.notas_master = document.getElementById('drw-notas-input').value.trim();
+            const { error } = await supabaseClient.from('lojas_saas').update({ dados: novosDados }).eq('id', idLoja);
+            if (error) { mostrarToast('Erro ao salvar anotações.', 'error'); return; }
+            loja.dados = novosDados;
+            mostrarToast('Anotações salvas!');
+        }
+
+        async function renovar30Dias(idLoja) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+            const novosDados = JSON.parse(JSON.stringify(loja.dados || {}));
+            const agora = new Date();
+            const base = (novosDados.expira_em && new Date(novosDados.expira_em) > agora) ? new Date(novosDados.expira_em) : agora;
+            const novaData = new Date(base.getTime() + 30 * 24 * 60 * 60 * 1000);
+            novosDados.expira_em = novaData.toISOString();
+            novosDados.plano = 'ativo';
+            novosDados.bloqueada = false;
+
+            const { error } = await supabaseClient.from('lojas_saas').update({ dados: novosDados }).eq('id', idLoja);
+            if (error) { mostrarToast('Erro ao renovar loja.', 'error'); return; }
+            loja.dados = novosDados;
+            atualizarKpis();
+            renderizarLojas();
+            mostrarToast(`+30 dias adicionados para ${loja.nome_loja}!`);
+        }
+
+        async function alternarBloqueio(idLoja) {
+            const loja = todasLojas.find(l => l.id === idLoja);
+            if (!loja) return;
+            const novosDados = JSON.parse(JSON.stringify(loja.dados || {}));
+            const st = obterStatusLoja(loja);
+            novosDados.bloqueada = (st !== 'bloqueada');
+            if (!novosDados.bloqueada && novosDados.expira_em && new Date() > new Date(novosDados.expira_em)) {
+                novosDados.plano = 'ativo';
+            }
+            const { error } = await supabaseClient.from('lojas_saas').update({ dados: novosDados }).eq('id', idLoja);
+            if (error) { mostrarToast('Erro ao alterar status.', 'error'); return; }
+            loja.dados = novosDados;
+            atualizarKpis();
+            renderizarLojas();
+            mostrarToast(novosDados.bloqueada ? `${loja.nome_loja} bloqueada.` : `${loja.nome_loja} liberada!`);
+        }
+
+        function exportarCsv() {
+            const linhas = [['Loja', 'Link', 'Dono', 'Email', 'WhatsApp', 'Status', 'Indicado Por'].join(',')];
+            todasLojas.forEach(l => {
+                const d = l.dados || {};
+                linhas.push([
+                    `"${l.nome_loja || ''}"`,
+                    `"?loja=${l.slug || ''}"`,
+                    `"${d.dono_nome || ''}"`,
+                    `"${d.dono_email || ''}"`,
+                    `"${d.config?.whatsapp || ''}"`,
+                    obterStatusLoja(l),
+                    `"${d.indicado_por || ''}"`
+                ].join(','));
+            });
+            const blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'clientes_braw_saas.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            mostrarToast('Planilha CSV baixada!');
+        }
+    </script>
+</body>
+</html>
