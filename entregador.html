@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GPS Ao Vivo - Entregador</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background-color: #09090b; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; }
+        #mapa-entregador { height: 55vh; width: 100%; border-radius: 1.5rem; z-index: 10; }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex flex-col justify-between max-w-md mx-auto gap-4">
+
+    <header class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 flex items-center justify-between shadow-lg">
+        <div>
+            <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">App do Entregador</p>
+            <h1 id="nome-loja" class="text-lg font-black text-white">Carregando loja...</h1>
+        </div>
+        <span id="badge-status" class="px-3 py-1 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-400">
+            GPS Pausado
+        </span>
+    </header>
+
+    <div class="bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl">
+        <div id="mapa-entregador"></div>
+    </div>
+
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3 shadow-xl">
+        <p id="status-texto" class="text-xs text-zinc-400 text-center">
+            Toque no botão abaixo para transmitir sua localização em tempo real para a loja.
+        </p>
+        <button id="btn-toggle-gps" onclick="alternarTransmissao()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition shadow-lg">
+            <i class="fa-solid fa-motorcycle"></i> INICIAR GPS AO VIVO
+        </button>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co';
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const lojaSlug = new URLSearchParams(window.location.search).get('loja');
+        let lojaId = null, dadosLoja = null, watchId = null;
+        let mapa = null, markerMoto = null, markerLoja = null;
+
+        async function iniciar() {
+            if (!lojaSlug) {
+                document.getElementById('nome-loja').innerText = 'Link inválido';
+                document.getElementById('status-texto').innerText = 'Peça o link correto ao dono da loja.';
+                document.getElementById('btn-toggle-gps').disabled = true;
+                return;
+            }
+            const { data } = await supabaseClient.from('lojas_saas').select('*').eq('slug', lojaSlug).maybeSingle();
+            if (!data) {
+                document.getElementById('nome-loja').innerText = 'Loja não encontrada';
+                return;
+            }
+            lojaId = data.id;
+            dadosLoja = data.dados || {};
+            document.getElementById('nome-loja').innerText = data.nome_loja;
+
+            const lat = Number(dadosLoja.config?.latLoja || -3.119028);
+            const lon = Number(dadosLoja.config?.lonLoja || -60.021731);
+            mapa = L.map('mapa-entregador').setView([lat, lon], 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mapa);
+            markerLoja = L.marker([lat, lon]).addTo(mapa).bindPopup(`<b>${data.nome_loja}</b>`);
+        }
+
+        function alternarTransmissao() {
+            const btn = document.getElementById('btn-toggle-gps');
+            const badge = document.getElementById('badge-status');
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                btn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition shadow-lg";
+                btn.innerHTML = '<i class="fa-solid fa-motorcycle"></i> INICIAR GPS AO VIVO';
+                badge.className = "px-3 py-1 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-400";
+                badge.innerText = "GPS Pausado";
+                return;
+            }
+            if (!navigator.geolocation) {
+                document.getElementById('status-texto').innerText = 'GPS não suportado neste aparelho.';
+                return;
+            }
+            btn.className = "w-full bg-red-600 hover:bg-red-500 text-white font-black py-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition shadow-lg";
+            btn.innerHTML = '<i class="fa-solid fa-stop"></i> PARAR TRANSMISSÃO';
+            badge.className = "px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 animate-pulse";
+            badge.innerText = "AO VIVO";
+
+            watchId = navigator.geolocation.watchPosition(async (pos) => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+                if (markerMoto) markerMoto.setLatLng([lat, lon]);
+                else markerMoto = L.marker([lat, lon]).addTo(mapa).bindPopup('<b>Você (Entregador)</b>');
+                mapa.setView([lat, lon], 16);
+
+                document.getElementById('status-texto').innerText = `Transmitindo ao vivo • Atualizado às ${hora}`;
+                dadosLoja.entregadorGps = { lat, lon, atualizadoEm: hora };
+                await supabaseClient.from('lojas_saas').update({ dados: dadosLoja }).eq('id', lojaId);
+            }, () => {
+                document.getElementById('status-texto').innerText = 'Permita o acesso ao GPS no navegador.';
+            }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 });
+        }
+
+        window.onload = iniciar;
+    </script>
+</body>
+</html>
