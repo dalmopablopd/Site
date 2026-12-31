@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS do Entregador — Tempo Real</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-100 p-4 flex flex-col gap-4 max-w-xl mx-auto">
+    <header class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-widest text-amber-400">Rastreamento ao Vivo • v5.0</p>
+            <h1 id="nome-loja-header" class="text-lg font-black text-white truncate">Carregando loja...</h1>
+        </div>
+        <span id="badge-status" class="px-3 py-1 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-400 shrink-0">
+            GPS Pausado
+        </span>
+    </header>
+
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-xl">
+        <div id="mapa-entregador" class="w-full h-[320px]"></div>
+    </div>
+
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3 shadow-xl">
+        <p id="status-texto" class="text-xs text-zinc-300 text-center">
+            Toque em <strong>Iniciar Entrega</strong> para transmitir sua localização em tempo real para a loja.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-iniciar-entrega" onclick="iniciarEntrega()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg">
+                <i class="fa-solid fa-motorcycle"></i> INICIAR ENTREGA
+            </button>
+            <button id="btn-finalizar-entrega" onclick="finalizarEntrega()" disabled class="w-full bg-zinc-800 text-zinc-500 font-black py-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition border border-zinc-700 cursor-not-allowed">
+                <i class="fa-solid fa-flag-checkered"></i> FINALIZAR
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co';
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const GOOGLE_MAPS_API_KEY = "AIzaSyBoowUcoi-dQnQA1B5guodk2ickhp3TPrs";
+
+        const params = new URLSearchParams(window.location.search);
+        const lojaSlug = params.get('loja');
+
+        let lojaId = null;
+        let dadosLoja = { config: {} };
+        let watchId = null;
+        let mapa = null;
+        let markerMoto = null;
+        let googleMap = null;
+        let gMarkerMoto = null;
+        let usandoGoogle = false;
+        let ultimoEnvioMs = 0;
+
+        function carregarScriptGoogleMaps(apiKey) {
+            return new Promise((resolve, reject) => {
+                if (window.google && window.google.maps) { resolve(); return; }
+                const existing = document.getElementById('google-maps-script-entregador');
+                if (existing) { existing.addEventListener('load', resolve); return; }
+                const script = document.createElement('script');
+                script.id = 'google-maps-script-entregador';
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
+                script.async = true;
+                script.defer = true;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        async function iniciarMapa(lat, lon) {
+            const gKey = (dadosLoja?.config?.googleMapsKey || GOOGLE_MAPS_API_KEY).trim();
+            if (gKey) {
+                try {
+                    await carregarScriptGoogleMaps(gKey);
+                    usandoGoogle = true;
+                    googleMap = new google.maps.Map(document.getElementById('mapa-entregador'), {
+                        center: { lat, lng: lon },
+                        zoom: 15
+                    });
+                    gMarkerMoto = new google.maps.Marker({
+                        position: { lat, lng: lon },
+                        map: googleMap,
+                        title: 'Entregador',
+                        icon: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
+                    });
+                    return;
+                } catch (e) {
+                    usandoGoogle = false;
+                }
+            }
+
+            if (typeof L !== 'undefined') {
+                mapa = L.map('mapa-entregador').setView([lat, lon], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(mapa);
+                markerMoto = L.marker([lat, lon]).addTo(mapa).bindPopup('<b>Entregador</b>');
+            }
+        }
+
+        async function iniciar() {
+            const latInicial = -3.119028;
+            const lonInicial = -60.021731;
+
+            if (!lojaSlug) {
+                document.getElementById('nome-loja-header').innerText = 'Link incompleto';
+                document.getElementById('status-texto').innerHTML = '<span class="text-red-400 font-bold">Abra o link enviado pelo painel da loja (com ?loja=nome-da-loja).</span>';
+                iniciarMapa(latInicial, lonInicial);
+                return;
+            }
+
+            const { data, error } = await supabaseClient
+                .from('lojas_saas')
+                .select('id, nome_loja, dados')
+                .eq('slug', lojaSlug)
+                .maybeSingle();
+
+            if (error || !data) {
+                document.getElementById('nome-loja-header').innerText = 'Loja não encontrada';
+                document.getElementById('status-texto').innerHTML = '<span class="text-red-400 font-bold">Não foi possível localizar esta loja. Peça o link novamente ao lojista.</span>';
+                iniciarMapa(latInicial, lonInicial);
+                return;
+            }
+
+            lojaId = data.id;
+            dadosLoja = data.dados || { config: {} };
+            document.getElementById('nome-loja-header').innerText = data.nome_loja || 'Entregador';
+
+            supabaseClient.channel(`entregador-sync-${lojaId}`)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lojas_saas', filter: `id=eq.${lojaId}` }, (payload) => {
+                    if (payload.new && payload.new.dados) {
+                        dadosLoja = payload.new.dados;
+                    }
+                })
+                .subscribe();
+
+            atualizarBotoesEntrega(false);
+            const lat = dadosLoja?.config?.latLoja || latInicial;
+            const lon = dadosLoja?.config?.lonLoja || lonInicial;
+            iniciarMapa(lat, lon);
+        }
+
+        function atualizarBotoesEntrega(emRota) {
+            const btnIniciar = document.getElementById('btn-iniciar-entrega');
+            const btnFinalizar = document.getElementById('btn-finalizar-entrega');
+            const badge = document.getElementById('badge-status');
+
+            if (emRota) {
+                btnIniciar.disabled = true;
+                btnIniciar.className = "w-full bg-emerald-950/60 text-emerald-400/70 border border-emerald-500/30 font-black py-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-not-allowed";
+                btnIniciar.innerHTML = '<i class="fa-solid fa-satellite-dish animate-pulse"></i> EM ROTA';
+
+                btnFinalizar.disabled = false;
+                btnFinalizar.className = "w-full bg-red-600 hover:bg-red-500 active:scale-95 text-white font-black py-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg";
+                btnFinalizar.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> FINALIZAR';
+
+                badge.className = "px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 animate-pulse";
+                badge.innerText = "EM ROTA";
+            } else {
+                btnIniciar.disabled = false;
+                btnIniciar.className = "w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg";
+                btnIniciar.innerHTML = '<i class="fa-solid fa-motorcycle"></i> INICIAR ENTREGA';
+
+                btnFinalizar.disabled = true;
+                btnFinalizar.className = "w-full bg-zinc-800 text-zinc-500 font-black py-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition border border-zinc-700 cursor-not-allowed";
+                btnFinalizar.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> FINALIZAR';
+
+                badge.className = "px-3 py-1 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-400";
+                badge.innerText = "GPS Pausado";
+            }
+        }
+
+        function iniciarEntrega() {
+            if (watchId !== null) return;
+            if (!lojaId) {
+                document.getElementById('status-texto').innerHTML = '<span class="text-amber-400 font-bold">Abra o link completo com ?loja=... enviado pelo lojista para iniciar.</span>';
+                return;
+            }
+            if (!navigator.geolocation) {
+                document.getElementById('status-texto').innerHTML = '<span class="text-red-400 font-bold">GPS não suportado neste celular.</span>';
+                return;
+            }
+
+            atualizarBotoesEntrega(true);
+            document.getElementById('status-texto').innerText = 'Buscando sinal GPS... aguarde um instante.';
+            ultimoEnvioMs = 0;
+
+            watchId = navigator.geolocation.watchPosition(async (pos) => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+                if (usandoGoogle && googleMap) {
+                    const posMoto = { lat, lng: lon };
+                    if (gMarkerMoto) gMarkerMoto.setPosition(posMoto);
+                    else gMarkerMoto = new google.maps.Marker({
+                        position: posMoto,
+                        map: googleMap,
+                        title: 'Você (Entregador)',
+                        icon: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
+                    });
+                    googleMap.setCenter(posMoto);
+                    googleMap.setZoom(16);
+                } else if (mapa) {
+                    if (markerMoto) markerMoto.setLatLng([lat, lon]);
+                    else markerMoto = L.marker([lat, lon]).addTo(mapa).bindPopup('<b>Você (Entregador)</b>');
+                    mapa.setView([lat, lon], 16);
+                }
+
+                const agora = Date.now();
+                if (agora - ultimoEnvioMs < 4000) return;
+                ultimoEnvioMs = agora;
+
+                dadosLoja.entregadorGps = { lat, lon, status: 'em_rota', atualizadoEm: hora };
+                const { error } = await supabaseClient.from('lojas_saas').update({ dados: dadosLoja }).eq('id', lojaId);
+                if (error) {
+                    document.getElementById('status-texto').innerText = `GPS ativo no celular, mas erro ao enviar para a loja (${error.message}).`;
+                } else {
+                    document.getElementById('status-texto').innerText = `Entrega em andamento • Atualizado às ${hora}`;
+                }
+            }, (err) => {
+                document.getElementById('status-texto').innerHTML = `<span class="text-red-400 font-bold">Permita o acesso à localização no navegador (${err.message || 'GPS negado'}).</span>`;
+                atualizarBotoesEntrega(false);
+                if (watchId !== null) {
+                    navigator.geolocation.clearWatch(watchId);
+                    watchId = null;
+                }
+            }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
+        }
+
+        async function finalizarEntrega() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            atualizarBotoesEntrega(false);
+            const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            if (dadosLoja && lojaId) {
+                dadosLoja.entregadorGps = {
+                    ...(dadosLoja.entregadorGps || {}),
+                    status: 'finalizada',
+                    finalizadaEm: hora
+                };
+                const { error } = await supabaseClient.from('lojas_saas').update({ dados: dadosLoja }).eq('id', lojaId);
+                document.getElementById('status-texto').innerText = error
+                    ? `GPS pausado, mas erro ao salvar finalização (${error.message}).`
+                    : `Entrega finalizada às ${hora}. GPS pausado.`;
+            } else {
+                document.getElementById('status-texto').innerText = `Entrega finalizada às ${hora}. GPS pausado.`;
+            }
+        }
+
+        window.onload = iniciar;
+    </script>
+</body>
+</html>
