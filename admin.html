@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo SaaS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ["Cinzel", "serif"],
+                        poppins: ["Poppins", "sans-serif"],
+                        receipt: ["Courier Prime", "monospace"],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Poppins:wght@400;500;600;700&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #120905;
+            background-image: linear-gradient(rgba(18, 9, 5, 0.92), rgba(18, 9, 5, 0.95)), url('https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=1000&auto=format&fit=crop&q=60');
+            background-size: cover;
+            background-attachment: fixed;
+            color: #f3f4f6;
+        }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .font-receipt { font-family: 'Courier Prime', monospace; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @media print {
+            body * { visibility: hidden; }
+            #modal-recibo-impressao, #modal-recibo-impressao * { visibility: visible; }
+            #modal-recibo-impressao {
+                position: absolute; left: 0; top: 0; width: 100%;
+                background: white !important; color: black !important;
+            }
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1a0f0a; }
+        ::-webkit-scrollbar-thumb { background: #b45309; border-radius: 4px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="pb-28">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Modal de Login Admin -->
+    <div id="modal-admin-login" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border-2 border-amber-600/60 w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-fade-in">
+            <h3 class="font-cinzel font-bold text-xl text-amber-400 mb-2">Painel Administrativo</h3>
+            <p class="text-xs text-zinc-400 mb-4">Entre com o e-mail e senha da sua lanchonete.</p>
+            <input type="email" id="email-admin" placeholder="E-mail" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white mb-3 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <input type="password" id="senha-admin" placeholder="Senha" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <button onclick="fazerLoginAdmin()" id="btn-login-admin" class="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-3.5 rounded-2xl text-sm transition shadow-lg">Entrar no Painel</button>
+            <p class="text-center text-xs text-zinc-400 mt-4">
+                Ainda não tem loja? <a href="cadastro.html" class="text-amber-500 hover:text-amber-400 font-bold underline">Criar minha conta</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Tela de Bloqueio -->
+    <div id="modal-admin-bloqueado" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-50 flex items-center justify-center p-5 hidden">
+        <div class="w-full max-w-md bg-zinc-900 border border-red-500/40 rounded-3xl p-7 text-center shadow-2xl space-y-5 animate-fade-in">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-red-500/15 border border-red-500/40 flex items-center justify-center">
+                <i class="fa-solid fa-lock text-3xl text-red-400"></i>
+            </div>
+            <div class="space-y-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-red-500/15 text-red-400 border border-red-500/30">
+                    <i class="fa-solid fa-clock"></i> Acesso Bloqueado
+                </span>
+                <h2 id="bloq-titulo" class="font-cinzel font-black text-xl text-white tracking-wide">TESTE GRÁTIS EXPIRADO</h2>
+                <p id="bloq-desc" class="text-sm text-zinc-400 leading-relaxed">
+                    O período gratuito de 7 dias chegou ao fim. Fale com o administrador para ativar seu plano.
+                </p>
+            </div>
+            <button onclick="logoutAdmin()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-3.5 rounded-2xl text-xs transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Sair da Conta
+            </button>
+        </div>
+    </div>
+
+    <!-- Painel Completo -->
+    <div id="modal-admin-painel" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-40 flex items-center justify-center p-0 md:p-4 hidden animate-fade-in">
+        <div class="bg-zinc-950 md:bg-[#0a0a0c] md:border border-zinc-800 w-full h-full md:h-[96vh] max-w-[1400px] md:rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row">
+            
+            <div class="w-full md:w-[260px] bg-zinc-950/80 border-b md:border-b-0 md:border-r border-zinc-800/80 flex flex-col shrink-0">
+                <div class="p-4 md:p-6 border-b border-zinc-800/80 flex justify-between items-center bg-zinc-950 sticky top-0 z-50">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <button onclick="toggleMobileMenu()" class="md:hidden bg-zinc-900 text-zinc-200 w-10 h-10 rounded-xl border border-zinc-800 flex items-center justify-center shrink-0">
+                            <i id="mobile-menu-icon" class="fa-solid fa-bars"></i>
+                        </button>
+                        <div class="overflow-hidden">
+                            <h2 id="admin-ui-nome" class="font-cinzel font-black text-base text-amber-400 tracking-wider truncate">Minha Loja</h2>
+                            <p class="text-[10px] text-zinc-500 uppercase tracking-widest font-bold truncate">Painel Gestor • v5.1</p>
+                        </div>
+                    </div>
+                    <button onclick="logoutAdmin()" class="md:hidden text-red-400 bg-red-950/40 p-2.5 rounded-xl border border-red-900/50 flex items-center justify-center shrink-0"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
+                </div>
+                
+                <nav id="admin-sidebar-menu" class="hidden md:flex flex-1 overflow-y-auto p-4 space-y-1.5 flex-col md:relative absolute top-[72px] left-0 w-full bg-zinc-950/95 backdrop-blur-md md:bg-transparent z-40 md:z-auto h-[calc(100%-72px)] md:h-auto pb-24 md:pb-4 border-b border-zinc-800 md:border-none">
+                    <button onclick="mudarAbaAdmin('dashboard')" id="tab-btn-dashboard" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-amber-400 bg-amber-900/20 border border-amber-700/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-chart-pie w-5 text-center"></i> <span>Dashboard</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('pedidos')" id="tab-btn-pedidos" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center justify-between shrink-0">
+                        <div class="flex items-center gap-3"><i class="fa-solid fa-receipt w-5 text-center"></i> <span>Pedidos</span></div>
+                        <span id="badge-qtd-pedidos" class="bg-amber-600 text-white px-2 py-0.5 rounded-md text-[10px] font-black">0</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('kds')" id="tab-btn-kds" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-fire-burner w-5 text-orange-500 text-center"></i> <span>KDS Cozinha</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('finalizados')" id="tab-btn-finalizados" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-check-double w-5 text-emerald-500 text-center"></i> <span>Finalizados</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('financeiro')" id="tab-btn-financeiro" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-chart-line w-5 text-emerald-500 text-center"></i> <span>Financeiro</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('produtos')" id="tab-btn-produtos" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-burger w-5 text-center"></i> <span>Produtos</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('categorias')" id="tab-btn-categorias" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-layer-group w-5 text-center"></i> <span>Categorias</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('entregadores')" id="tab-btn-entregadores" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-motorcycle w-5 text-center"></i> <span>Entregadores</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('mapa')" id="tab-btn-mapa" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-map-location-dot w-5 text-emerald-400 text-center"></i> <span>Mapa & GPS</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('cupons')" id="tab-btn-cupons" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-ticket w-5 text-center"></i> <span>Cupons & Promo</span>
+                    </button>
+                    <button onclick="mudarAbaAdmin('status')" id="tab-btn-status" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition flex items-center gap-3 shrink-0">
+                        <i class="fa-solid fa-gear w-5 text-center"></i> <span>Configurações</span>
+                    </button>
+                </nav>
+                
+                <div id="admin-sidebar-footer" class="p-6 border-t border-zinc-800/80 hidden md:block bg-zinc-950/40">
+                    <button onclick="logoutAdmin()" class="w-full bg-zinc-900 hover:bg-red-950/80 text-zinc-400 hover:text-red-400 font-bold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2 border border-zinc-800">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Sair do Sistema
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-col overflow-hidden relative">
+                <div class="h-[80px] border-b border-zinc-800/60 items-center justify-between px-8 shrink-0 hidden md:flex">
+                    <h2 id="admin-page-title" class="text-xl font-bold text-white flex items-center gap-3">
+                        <i class="fa-solid fa-chart-pie text-amber-500"></i> Dashboard Geral
+                    </h2>
+                    <button onclick="abrirMeuCardapio()" class="bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 border border-amber-500/40 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-up-right-from-square"></i> Ver Meu Cardápio
+                    </button>
+                </div>
+
+                <div id="banner-teste-gratis" class="hidden bg-amber-600/15 border-b border-amber-500/30 px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs font-bold text-amber-300">
+                        <i class="fa-solid fa-gift text-amber-400"></i>
+                        <span id="texto-dias-restantes">Teste Grátis: 7 dias restantes</span>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 md:p-8">
+                    <!-- ABA: Dashboard -->
+                    <div id="tab-conteudo-dashboard" class="space-y-6">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs font-bold text-zinc-500 uppercase">Total Pedidos</p>
+                                <h3 id="dash-pedidos-hoje" class="text-3xl font-black text-white mt-2">0</h3>
+                            </div>
+                            <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs font-bold text-zinc-500 uppercase">Faturamento</p>
+                                <h3 id="dash-receita-hoje" class="text-2xl font-black text-emerald-400 mt-2">R$ 0,00</h3>
+                            </div>
+                            <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs font-bold text-zinc-500 uppercase">Ticket Médio</p>
+                                <h3 id="dash-ticket-medio" class="text-2xl font-black text-white mt-2">R$ 0,00</h3>
+                            </div>
+                            <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs font-bold text-zinc-500 uppercase">Itens Vendidos</p>
+                                <h3 id="dash-itens-vendidos" class="text-3xl font-black text-white mt-2">0</h3>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6">
+                                <h4 class="font-bold text-white text-sm mb-4">Histórico Recente de Vendas</h4>
+                                <div class="w-full h-[280px] relative"><canvas id="vendasChart"></canvas></div>
+                            </div>
+                            <div class="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6">
+                                <h4 class="font-bold text-white text-sm mb-4"><i class="fa-solid fa-trophy text-amber-500"></i> Mais Vendidos</h4>
+                                <div id="dash-top-produtos" class="space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ABA: Configurações -->
+                    <div id="tab-conteudo-status" class="space-y-4 hidden">
+                        <div class="bg-zinc-950 p-4 rounded-2xl border border-amber-700/40 space-y-2">
+                            <h4 class="font-bold text-amber-400 text-sm"><i class="fa-solid fa-link"></i> Link do seu Cardápio Digital</h4>
+                            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                                <input type="text" id="config-link-loja" readonly class="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-xs text-amber-300 font-bold select-all">
+                                <button onclick="copiarLinkLoja()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Copiar</button>
+                                <button onclick="abrirMeuCardapio()" class="bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Abrir</button>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h4 class="font-bold text-white text-sm">Estado da Lanchonete</h4>
+                                <p class="text-xs text-zinc-400">Se fechado, os clientes não conseguem enviar pedidos.</p>
+                            </div>
+                            <button id="btn-toggle-abertura" onclick="alternarAbertura()" class="w-full sm:w-auto px-5 py-3 rounded-xl font-bold text-xs transition shrink-0"></button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Nome da Lanchonete:</label>
+                                <input type="text" id="config-nome-loja" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Slogan / Subtítulo:</label>
+                                <input type="text" id="config-slogan-loja" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">URL da Logo (opcional):</label>
+                                <input type="text" id="config-logo-loja" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">URL da Capa do Cardápio (Atelier Glass):</label>
+                                <input type="text" id="config-capa-url" placeholder="https://images.unsplash.com/..." class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Cor Principal da Marca:</label>
+                                <div class="flex items-center gap-2 bg-zinc-950 border border-zinc-700 rounded-2xl p-2">
+                                    <input type="color" id="config-cor-marca" value="#f59e0b" class="w-10 h-9 rounded-xl bg-transparent border-0 cursor-pointer">
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="document.getElementById('config-cor-marca').value='#f59e0b'" class="w-6 h-6 rounded-full bg-amber-500 border border-white/30"></button>
+                                        <button type="button" onclick="document.getElementById('config-cor-marca').value='#ef4444'" class="w-6 h-6 rounded-full bg-red-500 border border-white/30"></button>
+                                        <button type="button" onclick="document.getElementById('config-cor-marca').value='#a855f7'" class="w-6 h-6 rounded-full bg-purple-500 border border-white/30"></button>
+                                        <button type="button" onclick="document.getElementById('config-cor-marca').value='#10b981'" class="w-6 h-6 rounded-full bg-emerald-500 border border-white/30"></button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Tempo Estimado de Entrega:</label>
+                                <input type="text" id="config-tempo-entrega" placeholder="Ex: 30–45 min" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Horário de Funcionamento Exibido:</label>
+                                <input type="text" id="config-horario-funcionamento" placeholder="Ex: Ter a Dom • 18h às 23h30" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">WhatsApp da Lanchonete:</label>
+                                <input type="text" id="config-whatsapp" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">WhatsApp Entregador Padrão:</label>
+                                <input type="text" id="config-whatsapp-entregador" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Taxa por KM (R$):</label>
+                                <input type="number" step="0.5" id="config-taxa-km" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-400 uppercase mb-1">Entrega Grátis até (KM):</label>
+                                <input type="number" step="0.5" min="0" id="config-km-gratis" placeholder="Ex: 2 (0 = sem grátis)" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Endereço Base da Loja:</label>
+                                <input type="text" id="config-endereco-base" placeholder="Ex: Av. Eduardo Ribeiro, Centro, Manaus - AM" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-amber-300 uppercase mb-1">Chave PIX:</label>
+                                <input type="text" id="config-chave-pix" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                        </div>
+                        <button onclick="salvarConfiguracoes()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-6 py-3.5 rounded-2xl shadow transition">Salvar Configurações</button>
+                    </div>
+
+                    <!-- ABA: KDS Cozinha -->
+                    <div id="tab-conteudo-kds" class="space-y-4 hidden">
+                        <div id="kds-kanban-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <!-- ABA: Pedidos -->
+                    <div id="tab-conteudo-pedidos" class="space-y-4 hidden">
+                        <div id="admin-lista-pedidos" class="space-y-3"></div>
+                    </div>
+
+                    <!-- ABA: Finalizados -->
+                    <div id="tab-conteudo-finalizados" class="space-y-4 hidden">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-bold text-white text-sm">Pedidos Finalizados</h4>
+                            <button onclick="limparHistoricoPedidos()" class="bg-zinc-800 hover:bg-red-950 text-red-400 text-xs font-bold px-3 py-2 rounded-xl">Limpar Histórico</button>
+                        </div>
+                        <div id="admin-lista-finalizados" class="space-y-3"></div>
+                    </div>
+
+                    <!-- ABA: Financeiro -->
+                    <div id="tab-conteudo-financeiro" class="space-y-6 hidden">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs text-zinc-500 font-bold uppercase">Pedidos</p>
+                                <h3 id="fin-pedidos-mes" class="text-2xl font-black text-white mt-1">0</h3>
+                            </div>
+                            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs text-zinc-500 font-bold uppercase">Faturamento</p>
+                                <h3 id="fin-receita-mes" class="text-2xl font-black text-emerald-400 mt-1">R$ 0,00</h3>
+                            </div>
+                            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs text-zinc-500 font-bold uppercase">Ticket Médio</p>
+                                <h3 id="fin-ticket-medio" class="text-2xl font-black text-white mt-1">R$ 0,00</h3>
+                            </div>
+                            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <p class="text-xs text-zinc-500 font-bold uppercase">Itens</p>
+                                <h3 id="fin-itens-vendidos" class="text-2xl font-black text-white mt-1">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ABA: Produtos -->
+                    <div id="tab-conteudo-produtos" class="space-y-4 hidden">
+                        <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800">
+                            <h4 class="font-bold text-white mb-3 text-sm" id="titulo-form-produto">Adicionar Novo Produto</h4>
+                            <input type="hidden" id="prod-edit-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                                <input type="text" id="prod-nome" placeholder="Nome do Produto" class="bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                                <select id="prod-categoria" class="bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-sm text-white"></select>
+                                <input type="number" step="0.01" id="prod-preco" placeholder="Preço (R$)" class="bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                                <input type="text" id="prod-img" placeholder="URL da Foto (https://...)" class="bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            </div>
+                            <textarea id="prod-desc" placeholder="Descrição..." class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-sm text-white mb-3"></textarea>
+                            <div class="flex gap-2">
+                                <button onclick="salvarProduto()" class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-4 py-3 rounded-2xl">Salvar Produto</button>
+                                <button onclick="limparFormProduto()" class="bg-zinc-800 text-zinc-300 text-xs font-bold px-4 py-3 rounded-2xl">Cancelar</button>
+                            </div>
+                        </div>
+                        <div id="admin-lista-produtos" class="divide-y divide-zinc-800 border border-zinc-800 rounded-2xl bg-zinc-950 overflow-hidden"></div>
+                    </div>
+
+                    <!-- ABA: Categorias -->
+                    <div id="tab-conteudo-categorias" class="space-y-4 hidden">
+                        <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 flex gap-2">
+                            <input type="text" id="nova-categoria-nome" placeholder="Nova categoria" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-sm text-white">
+                            <button onclick="adicionarCategoria()" class="bg-amber-600 text-white text-xs font-bold px-5 rounded-2xl">Adicionar</button>
+                        </div>
+                        <div id="admin-lista-categorias" class="p-2 border border-zinc-800 rounded-2xl bg-zinc-950/50 space-y-2"></div>
+                    </div>
+
+                    <!-- ABA: Entregadores -->
+                    <div id="tab-conteudo-entregadores" class="space-y-4 hidden">
+                        <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <input type="text" id="entregador-nome" placeholder="Nome" class="bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-sm text-white">
+                                <input type="text" id="entregador-fone" placeholder="WhatsApp" class="bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-sm text-white">
+                                <input type="text" id="entregador-veiculo" placeholder="Veículo" class="bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-sm text-white">
+                            </div>
+                            <button onclick="salvarEntregador()" class="bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Adicionar</button>
+                        </div>
+                        <div id="admin-lista-entregadores" class="divide-y divide-zinc-800 border border-zinc-800 rounded-2xl bg-zinc-950 overflow-hidden"></div>
+                    </div>
+
+                    <!-- ABA: Mapa & GPS Entregador -->
+                    <div id="tab-conteudo-mapa" class="space-y-4 hidden">
+                        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h4 class="font-bold text-white text-sm flex items-center gap-2"><i class="fa-solid fa-satellite-dish text-emerald-400"></i> Rastreamento em Tempo Real</h4>
+                                <p id="status-gps-entregador" class="text-xs text-zinc-400 mt-0.5">Aguardando localização do entregador...</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="copiarLinkEntregador()" class="bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                                    <i class="fa-solid fa-share-nodes"></i> Link do Entregador
+                                </button>
+                                <button onclick="alternarRastreioEntregador()" id="btn-gps-entregador" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                                    <i class="fa-solid fa-location-crosshairs"></i> Ativar GPS Entregador
+                                </button>
+                                <button onclick="centralizarMapaLoja()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-400 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-zinc-700">
+                                    <i class="fa-solid fa-store"></i> Local da Loja
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden shadow-xl">
+                            <div id="mapa-admin-leaflet" class="w-full h-[360px] sm:h-[430px] z-10"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3.5 flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-store"></i></span>
+                                <div>
+                                    <p class="font-bold text-white">Local da Loja</p>
+                                    <p id="info-coord-loja" class="text-zinc-400">Baseado no Endereço Base das Configurações</p>
+                                </div>
+                            </div>
+                            <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3.5 flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-motorcycle"></i></span>
+                                <div>
+                                    <p class="font-bold text-white">Localização do Entregador</p>
+                                    <p id="info-coord-entregador" class="text-zinc-400">Ative o GPS no celular do entregador para ver no mapa</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ABA: Cupons -->
+                    <div id="tab-conteudo-cupons" class="space-y-4 hidden">
+                        <div class="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 space-y-3">
+                            <input type="text" id="cupom-codigo" placeholder="Código (ex: PROMO10)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-sm text-white uppercase">
+                            <select id="cupom-tipo" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-sm text-white">
+                                <option value="porcentagem">Porcentagem (%)</option>
+                                <option value="fixo">Valor Fixo (R$)</option>
+                            </select>
+                            <input type="number" step="0.1" id="cupom-valor" placeholder="Valor" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-2.5 text-sm text-white">
+                            <button onclick="salvarCupom()" class="bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Cadastrar Cupom</button>
+                        </div>
+                        <div id="admin-lista-cupons" class="divide-y divide-zinc-800 border border-zinc-800 rounded-2xl bg-zinc-950 overflow-hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Impressão de Comanda / Recibo Térmico -->
+    <div id="modal-recibo-impressao" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-[120] flex items-center justify-center p-4 hidden">
+        <div class="bg-white text-black w-full max-w-[340px] rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+            <div id="recibo-conteudo" class="p-5 font-receipt text-xs leading-relaxed"></div>
+            <div class="p-3 bg-zinc-100 border-t border-zinc-200 flex gap-2 print:hidden">
+                <button onclick="window.print()" class="flex-1 bg-zinc-900 hover:bg-black text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-print"></i> Imprimir Comanda
+                </button>
+                <button onclick="fecharReciboImpressao()" class="bg-zinc-300 hover:bg-zinc-400 text-zinc-900 font-bold px-4 py-2.5 rounded-xl text-xs transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://llpiaqcaszssjaepikpz.supabase.co';
+        const supabaseKey = 'sb_publishable_xIySzSV12mBw4x-ulc_YFw_bNEk71rN';
+        const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const GOOGLE_MAPS_API_KEY = "AIzaSyBoowUcoi-dQnQA1B5guodk2ickhp3TPrs";
+        const GEOCODING_API_KEY = "AIzaSyCDTpiZ9sELS4VSLqmGhQsVt6dah_6Whj0";
+
+        let db = {
+            config: { aberto: true, whatsapp: "", whatsappEntregador: "", taxaKm: 2.0, kmGratis: 0, enderecoBase: "", cashbackPerc: 5.0, chavePix: "", corMarca: "#f59e0b", capaUrl: "", tempoEntrega: "30–45 min", horarioFuncionamento: "", googleMapsKey: GOOGLE_MAPS_API_KEY, geocodingApiKey: GEOCODING_API_KEY },
+            categorias: [], produtos: [], entregadores: [], cupons: [], pedidos: []
+        };
+        let lojaIdAtual = null, lojaSlugAtual = "", nomeLojaAtual = "Minha Loja", sloganLojaAtual = "", logoLojaAtual = "";
+        let vendasChartInstance = null;
+        let mapaAdmin = null, markerLojaAdmin = null, markerEntregadorAdmin = null, watchIdGps = null;
+        let googleMapAdmin = null, gMarkerLoja = null, gMarkerEntregador = null, usandoGoogleMaps = false;
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-green-600 border-green-500 text-white' : 'bg-red-600 border-red-500 text-white';
+            toast.className = `flex items-center gap-3 ${bg} px-4 py-3 rounded-xl shadow-2xl border transition-all duration-300 translate-x-[120%]`;
+            toast.innerHTML = `<span class="text-sm font-bold">${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-x-[120%]'), 10);
+            setTimeout(() => { toast.classList.add('translate-x-[120%]'); setTimeout(() => toast.remove(), 300); }, 3500);
+        }
+
+        function getLinkCardapio() {
+            const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+            return `${baseUrl}index.html?loja=${lojaSlugAtual}`;
+        }
+        function getLinkEntregador() {
+            const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+            return `${baseUrl}entregador.html?loja=${lojaSlugAtual}`;
+        }
+        function copiarLinkEntregador() {
+            if (!lojaSlugAtual) return;
+            const link = getLinkEntregador();
+            navigator.clipboard?.writeText(link).catch(() => {});
+            showToast("Link do entregador copiado! Envie no WhatsApp dele.");
+        }
+        function abrirMeuCardapio() { if (lojaSlugAtual) window.open(getLinkCardapio(), '_blank'); }
+        function copiarLinkLoja() {
+            const i = document.getElementById('config-link-loja');
+            if (!i || !i.value) return;
+            i.select();
+            navigator.clipboard?.writeText(i.value).catch(() => {});
+            showToast("Link copiado!");
+        }
+        function toggleMobileMenu() {
+            const menu = document.getElementById('admin-sidebar-menu');
+            const vaiAbrir = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !vaiAbrir);
+            menu.classList.toggle('flex', vaiAbrir);
+        }
+
+        async function salvarDB() {
+            if (!lojaIdAtual) return;
+            const { pedidos, ...dadosSemPedidos } = db;
+            const { error } = await supabaseClient.from('lojas_saas').update({
+                nome_loja: nomeLojaAtual, slogan: sloganLojaAtual, logo_url: logoLojaAtual, dados: dadosSemPedidos
+            }).eq('id', lojaIdAtual);
+            if (error) showToast("Erro ao salvar na nuvem.", "error");
+        }
+
+        function verificarStatusAssinatura() {
+            const agora = new Date();
+            const expiraEm = db.expira_em ? new Date(db.expira_em) : null;
+            const testeExpirado = (db.plano !== 'ativo') && expiraEm && (agora > expiraEm);
+            const bloqueada = (db.bloqueada === true) || testeExpirado;
+            const modalBloq = document.getElementById('modal-admin-bloqueado');
+            const painel = document.getElementById('modal-admin-painel');
+            const banner = document.getElementById('banner-teste-gratis');
+
+            if (bloqueada) {
+                painel.classList.add('hidden');
+                modalBloq.classList.remove('hidden');
+                return true;
+            }
+            modalBloq.classList.add('hidden');
+            if (db.plano !== 'ativo' && expiraEm) {
+                const dias = Math.max(1, Math.ceil((expiraEm - agora) / (1000 * 60 * 60 * 24)));
+                document.getElementById('texto-dias-restantes').innerText = `Teste Grátis: ${dias} ${dias === 1 ? 'dia restante' : 'dias restantes'}`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+            return false;
+        }
+
+        async function carregarDaNuvem(usuarioAuth = null) {
+            try {
+                let user = usuarioAuth;
+                if (!user) {
+                    const { data: s } = await supabaseClient.auth.getSession();
+                    user = s?.session?.user || null;
+                }
+                if (!user) return false;
+
+                let { data, error } = await supabaseClient.from('lojas_saas').select('*').eq('dono_id', user.id).order('id', { ascending: false }).limit(1).maybeSingle();
+                if (!data && user.email) {
+                    const resEmail = await supabaseClient.from('lojas_saas').select('*').ilike('dados->>dono_email', user.email.toLowerCase()).order('id', { ascending: false }).limit(1).maybeSingle();
+                    if (resEmail.data) { data = resEmail.data; error = resEmail.error; }
+                }
+                if (error) { showToast("Erro ao consultar loja: " + error.message, "error"); return false; }
+                if (!data) { showToast("Nenhuma loja vinculada a este e-mail.", "error"); return false; }
+
+                lojaIdAtual = data.id; lojaSlugAtual = data.slug;
+                nomeLojaAtual = data.nome_loja || "Minha Loja"; sloganLojaAtual = data.slogan || ""; logoLojaAtual = data.logo_url || "";
+                db = data.dados || {};
+                if (!db.config) db.config = { aberto: true, whatsapp: "", whatsappEntregador: "", taxaKm: 2.0, kmGratis: 0, enderecoBase: "", cashbackPerc: 5.0, chavePix: "" };
+                db.config.googleMapsKey = db.config.googleMapsKey || GOOGLE_MAPS_API_KEY;
+                db.config.geocodingApiKey = db.config.geocodingApiKey || GEOCODING_API_KEY;
+                if (!db.categorias) db.categorias = [];
+                if (!db.produtos) db.produtos = [];
+                if (!db.entregadores) db.entregadores = [];
+                if (!db.cupons) db.cupons = [];
+
+                document.getElementById('admin-ui-nome').innerText = nomeLojaAtual;
+                await recarregarPedidosDaNuvem();
+
+                carregarConfiguracoesAdmin();
+                carregarListaProdutosAdmin();
+                carregarListaCategoriasAdmin();
+                carregarListaEntregadoresAdmin();
+                carregarListaCuponsAdmin();
+                iniciarRealtimeAdmin();
+                return true;
+            } catch (e) {
+                console.error("Erro ao carregar dados:", e);
+                showToast("Erro ao carregar dados da loja: " + (e.message || e), "error");
+                return false;
+            }
+        }
+
+        async function recarregarPedidosDaNuvem() {
+            if (!lojaIdAtual) return;
+            const { data: ords } = await supabaseClient.from('pedidos_seguros').select('*').eq('loja_id', lojaIdAtual).order('id', { ascending: false });
+            db.pedidos = ords ? ords.map(o => ({ ...o.dados, db_id: o.id })) : [];
+            atualizarBadgePedidos();
+            renderizarDashboard();
+            carregarListaPedidosAdmin();
+            carregarKdsKanban();
+            carregarListaFinalizadosAdmin();
+        }
+
+        function iniciarRealtimeAdmin() {
+            if (!lojaIdAtual) return;
+            supabaseClient.channel(`admin-live-${lojaIdAtual}`)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lojas_saas', filter: `id=eq.${lojaIdAtual}` }, (payload) => {
+                    if (payload.new?.dados?.entregadorGps) {
+                        db.entregadorGps = payload.new.dados.entregadorGps;
+                        atualizarMarcadoresMapa();
+                    }
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos_seguros', filter: `loja_id=eq.${lojaIdAtual}` }, async (payload) => {
+                    await recarregarPedidosDaNuvem();
+                    if (payload.eventType === 'INSERT') {
+                        showToast("Novo pedido recebido!");
+                    }
+                })
+                .subscribe();
+        }
+
+        window.onload = async function() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session && session.user && await carregarDaNuvem(session.user)) {
+                document.getElementById('modal-admin-login').classList.add('hidden');
+                if (!verificarStatusAssinatura()) {
+                    document.getElementById('modal-admin-painel').classList.remove('hidden');
+                    mudarAbaAdmin('dashboard');
+                }
+            }
+        };
+
+        async function fazerLoginAdmin() {
+            const email = document.getElementById('email-admin').value.trim();
+            const senha = document.getElementById('senha-admin').value;
+            const btn = document.getElementById('btn-login-admin');
+            btn.disabled = true; btn.innerText = "Entrando...";
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: senha });
+                if (error) { showToast("E-mail ou senha incorretos!", "error"); return; }
+                const ok = await carregarDaNuvem(data.user);
+                if (!ok) { await supabaseClient.auth.signOut(); return; }
+                document.getElementById('modal-admin-login').classList.add('hidden');
+                if (!verificarStatusAssinatura()) {
+                    document.getElementById('modal-admin-painel').classList.remove('hidden');
+                    mudarAbaAdmin('dashboard');
+                }
+            } finally {
+                btn.disabled = false; btn.innerText = "Entrar no Painel";
+            }
+        }
+
+        async function logoutAdmin() {
+            await supabaseClient.auth.signOut();
+            document.getElementById('modal-admin-painel').classList.add('hidden');
+            document.getElementById('modal-admin-bloqueado').classList.add('hidden');
+            document.getElementById('modal-admin-login').classList.remove('hidden');
+        }
+
+        function mudarAbaAdmin(aba) {
+            const abas = ['dashboard','status','kds','pedidos','finalizados','financeiro','produtos','categorias','entregadores','mapa','cupons'];
+            abas.forEach(a => {
+                document.getElementById(`tab-conteudo-${a}`)?.classList.add('hidden');
+                const btn = document.getElementById(`tab-btn-${a}`);
+                if (btn) {
+                    if (a === aba) {
+                        btn.classList.add('text-amber-400', 'bg-amber-900/20', 'border', 'border-amber-700/50');
+                        btn.classList.remove('text-zinc-400');
+                    } else {
+                        btn.classList.remove('text-amber-400', 'bg-amber-900/20', 'border', 'border-amber-700/50');
+                        btn.classList.add('text-zinc-400');
+                    }
+                }
+            });
+            document.getElementById(`tab-conteudo-${aba}`)?.classList.remove('hidden');
+            if (window.innerWidth < 768) {
+                document.getElementById('admin-sidebar-menu')?.classList.add('hidden');
+                document.getElementById('admin-sidebar-menu')?.classList.remove('flex');
+            }
+            if (aba === 'dashboard' || aba === 'financeiro') renderizarDashboard();
+            if (aba === 'status') carregarConfiguracoesAdmin();
+            if (aba === 'pedidos') carregarListaPedidosAdmin();
+            if (aba === 'finalizados') carregarListaFinalizadosAdmin();
+            if (aba === 'kds') carregarKdsKanban();
+            if (aba === 'produtos') carregarListaProdutosAdmin();
+            if (aba === 'categorias') carregarListaCategoriasAdmin();
+            if (aba === 'entregadores') carregarListaEntregadoresAdmin();
+            if (aba === 'mapa') iniciarMapaAdmin();
+            if (aba === 'cupons') carregarListaCuponsAdmin();
+        }
+
+        function atualizarBadgePedidos() {
+            const pendentes = (db.pedidos || []).filter(p => p.status !== 'Finalizado').length;
+            const b = document.getElementById('badge-qtd-pedidos');
+            if (b) b.innerText = pendentes;
+        }
+
+        function renderizarDashboard() {
+            let receita = 0, itens = 0;
+            const vendasPorHora = {};
+            const contagemProdutos = {};
+
+            (db.pedidos || []).forEach(p => {
+                receita += Number(p.total || 0);
+                const chaveTempo = p.data || 'Hoje';
+                vendasPorHora[chaveTempo] = (vendasPorHora[chaveTempo] || 0) + Number(p.total || 0);
+
+                (p.itens || []).forEach(i => {
+                    const q = Number(i.quantidade || 0);
+                    itens += q;
+                    contagemProdutos[i.nome] = (contagemProdutos[i.nome] || 0) + q;
+                });
+            });
+
+            const qtd = (db.pedidos || []).length;
+            document.getElementById('dash-pedidos-hoje').innerText = qtd;
+            document.getElementById('dash-receita-hoje').innerText = `R$ ${receita.toFixed(2).replace('.', ',')}`;
+            document.getElementById('dash-ticket-medio').innerText = `R$ ${(qtd ? receita / qtd : 0).toFixed(2).replace('.', ',')}`;
+            document.getElementById('dash-itens-vendidos').innerText = itens;
+            document.getElementById('fin-pedidos-mes').innerText = qtd;
+            document.getElementById('fin-receita-mes').innerText = `R$ ${receita.toFixed(2).replace('.', ',')}`;
+            document.getElementById('fin-ticket-medio').innerText = `R$ ${(qtd ? receita / qtd : 0).toFixed(2).replace('.', ',')}`;
+            document.getElementById('fin-itens-vendidos').innerText = itens;
+
+            const canvas = document.getElementById('vendasChart');
+            if (canvas && typeof Chart !== 'undefined') {
+                const labels = Object.keys(vendasPorHora).slice(-10);
+                const valores = labels.map(l => Number(vendasPorHora[l].toFixed(2)));
+                if (vendasChartInstance) vendasChartInstance.destroy();
+                vendasChartInstance = new Chart(canvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: labels.length ? labels : ['Sem vendas'],
+                        datasets: [{
+                            label: 'Vendas (R$)',
+                            data: valores.length ? valores : [0],
+                            backgroundColor: 'rgba(245, 158, 11, 0.7)',
+                            borderColor: '#f59e0b',
+                            borderWidth: 1,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: '#a1a1aa' }, grid: { display: false } },
+                            y: { ticks: { color: '#a1a1aa' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+                        }
+                    }
+                });
+            }
+
+            const topEl = document.getElementById('dash-top-produtos');
+            if (topEl) {
+                const ranking = Object.entries(contagemProdutos).sort((a, b) => b[1] - a[1]).slice(0, 5);
+                topEl.innerHTML = ranking.length
+                    ? ranking.map(([nome, qtdP], idx) => `
+                        <div class="flex items-center justify-between bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 text-xs">
+                            <span class="font-bold text-white truncate pr-2"><span class="text-amber-400 mr-1.5">#${idx + 1}</span>${nome}</span>
+                            <span class="bg-amber-500/20 text-amber-300 font-black px-2 py-0.5 rounded-lg shrink-0">${qtdP}x</span>
+                        </div>
+                    `).join('')
+                    : '<p class="text-zinc-500 text-xs">Nenhuma venda registrada ainda.</p>';
+            }
+        }
+
+        async function atualizarStatusPedido(dbId, novoStatus) {
+            const p = (db.pedidos || []).find(x => x.db_id === dbId);
+            if (!p) return;
+            p.status = novoStatus;
+            const { db_id, ...dadosLimpos } = p;
+            await supabaseClient.from('pedidos_seguros').update({ dados: dadosLimpos }).eq('id', dbId);
+            atualizarBadgePedidos();
+            carregarListaPedidosAdmin();
+            carregarKdsKanban();
+            carregarListaFinalizadosAdmin();
+            renderizarDashboard();
+            showToast(`Pedido #${p.id} movido para: ${novoStatus}`);
+        }
+
+        function carregarKdsKanban() {
+            const el = document.getElementById('kds-kanban-container');
+            if (!el) return;
+            const colunas = [
+                { status: 'Pendente', titulo: 'Pendente', cor: 'border-amber-500/40', badge: 'bg-amber-500/20 text-amber-300', proximo: 'Em Preparo', labelBtn: 'Iniciar Preparo' },
+                { status: 'Em Preparo', titulo: 'Em Preparo', cor: 'border-orange-500/40', badge: 'bg-orange-500/20 text-orange-300', proximo: 'Pronto', labelBtn: 'Marcar Pronto' },
+                { status: 'Pronto', titulo: 'Pronto p/ Entrega', cor: 'border-emerald-500/40', badge: 'bg-emerald-500/20 text-emerald-300', proximo: 'Finalizado', labelBtn: 'Finalizar' }
+            ];
+
+            el.innerHTML = colunas.map(col => {
+                const pedidosCol = (db.pedidos || []).filter(p => (p.status || 'Pendente') === col.status);
+                const cardsHtml = pedidosCol.length ? pedidosCol.map(p => {
+                    const itensHtml = (p.itens || []).map(i => `
+                        <div class="text-xs text-zinc-200 flex justify-between gap-2">
+                            <span><strong>${i.quantidade}x</strong> ${i.nome}</span>
+                        </div>
+                        ${i.observacao ? `<p class="text-[11px] text-amber-300/90 italic ml-4">Obs: ${i.observacao}</p>` : ''}
+                    `).join('');
+                    return `
+                        <div class="bg-zinc-900 border ${col.cor} rounded-2xl p-4 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <strong class="text-sm text-white">#${p.id} - ${p.cliente}</strong>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${col.badge}">${p.data || 'Agora'}</span>
+                            </div>
+                            <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-2.5 space-y-1">
+                                ${itensHtml || '<p class="text-xs text-zinc-500">Sem itens detalhados</p>'}
+                            </div>
+                            ${p.observacaoGeral ? `<p class="text-[11px] text-orange-300 bg-orange-950/40 border border-orange-500/20 rounded-lg p-2"><strong>Obs Geral:</strong> ${p.observacaoGeral}</p>` : ''}
+                            <div class="flex gap-2">
+                                <button onclick="abrirReciboImpressao(${p.db_id})" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold px-3 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5" title="Imprimir Comanda">
+                                    <i class="fa-solid fa-print"></i>
+                                </button>
+                                <button onclick="atualizarStatusPedido(${p.db_id}, '${col.proximo}')" class="flex-1 bg-zinc-800 hover:bg-amber-600 text-white text-xs font-bold py-2.5 rounded-xl transition">
+                                    ${col.labelBtn} <i class="fa-solid fa-arrow-right ml-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('') : '<p class="text-zinc-600 text-xs text-center py-6 border border-dashed border-zinc-800 rounded-2xl">Nenhum pedido</p>';
+
+                return `
+                    <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-3xl p-3.5 space-y-3">
+                        <div class="flex items-center justify-between px-1">
+                            <h4 class="text-xs font-black uppercase tracking-wider text-zinc-200">${col.titulo}</h4>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${col.badge}">${pedidosCol.length}</span>
+                        </div>
+                        <div class="space-y-3">${cardsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function finalizarPedido(dbId) {
+            await atualizarStatusPedido(dbId, 'Finalizado');
+        }
+
+        function carregarConfiguracoesAdmin() {
+            document.getElementById('config-link-loja').value = getLinkCardapio();
+            document.getElementById('config-nome-loja').value = nomeLojaAtual;
+            document.getElementById('config-slogan-loja').value = sloganLojaAtual;
+            document.getElementById('config-logo-loja').value = logoLojaAtual;
+            document.getElementById('config-capa-url').value = db.config.capaUrl || '';
+            document.getElementById('config-cor-marca').value = db.config.corMarca || '#f59e0b';
+            document.getElementById('config-tempo-entrega').value = db.config.tempoEntrega || '30–45 min';
+            document.getElementById('config-horario-funcionamento').value = db.config.horarioFuncionamento || '';
+            document.getElementById('config-whatsapp').value = db.config.whatsapp || '';
+            document.getElementById('config-whatsapp-entregador').value = db.config.whatsappEntregador || '';
+            document.getElementById('config-taxa-km').value = db.config.taxaKm ?? 2.0;
+            document.getElementById('config-km-gratis').value = db.config.kmGratis ?? 0;
+            document.getElementById('config-endereco-base').value = db.config.enderecoBase || '';
+            document.getElementById('config-chave-pix').value = db.config.chavePix || '';
+            atualizarBotaoAbertura();
+        }
+
+        function atualizarBotaoAbertura() {
+            const btn = document.getElementById('btn-toggle-abertura');
+            if (!btn) return;
+            if (db.config.aberto) {
+                btn.className = "w-full sm:w-auto px-5 py-3 rounded-xl font-bold text-xs transition shrink-0 bg-emerald-600 text-white";
+                btn.innerText = "LOJA ABERTA (Clique p/ Fechar)";
+            } else {
+                btn.className = "w-full sm:w-auto px-5 py-3 rounded-xl font-bold text-xs transition shrink-0 bg-red-600 text-white";
+                btn.innerText = "LOJA FECHADA (Clique p/ Abrir)";
+            }
+        }
+
+        async function alternarAbertura() {
+            db.config.aberto = !db.config.aberto;
+            atualizarBotaoAbertura();
+            await salvarDB();
+            showToast(db.config.aberto ? "Loja aberta!" : "Loja fechada!");
+        }
+
+        async function salvarConfiguracoes() {
+            nomeLojaAtual = document.getElementById('config-nome-loja').value.trim() || nomeLojaAtual;
+            sloganLojaAtual = document.getElementById('config-slogan-loja').value.trim();
+            logoLojaAtual = document.getElementById('config-logo-loja').value.trim();
+            db.config.capaUrl = document.getElementById('config-capa-url').value.trim();
+            db.config.corMarca = document.getElementById('config-cor-marca').value || '#f59e0b';
+            db.config.tempoEntrega = document.getElementById('config-tempo-entrega').value.trim() || '30–45 min';
+            db.config.horarioFuncionamento = document.getElementById('config-horario-funcionamento').value.trim();
+            db.config.whatsapp = document.getElementById('config-whatsapp').value.trim();
+            db.config.whatsappEntregador = document.getElementById('config-whatsapp-entregador').value.trim();
+            db.config.taxaKm = parseFloat(document.getElementById('config-taxa-km').value) || 2.0;
+            db.config.kmGratis = parseFloat(document.getElementById('config-km-gratis').value) || 0;
+            db.config.enderecoBase = document.getElementById('config-endereco-base').value.trim();
+            db.config.chavePix = document.getElementById('config-chave-pix').value.trim();
+            db.config.googleMapsKey = db.config.googleMapsKey || GOOGLE_MAPS_API_KEY;
+            db.config.geocodingApiKey = db.config.geocodingApiKey || GEOCODING_API_KEY;
+            document.getElementById('admin-ui-nome').innerText = nomeLojaAtual;
+            if (db.config.enderecoBase) {
+                try {
+                    const coord = await geocodificarEnderecoGoogleOuOSM(db.config.enderecoBase);
+                    if (coord) {
+                        db.config.latLoja = coord.lat;
+                        db.config.lonLoja = coord.lon;
+                    }
+                } catch (e) {}
+            }
+            await salvarDB();
+            showToast("Configurações e coordenadas da loja salvas!");
+        }
+
+        function carregarListaProdutosAdmin() {
+            const sel = document.getElementById('prod-categoria');
+            if (sel) sel.innerHTML = (db.categorias || []).map(c => `<option value="${c}">${c}</option>`).join('');
+            const el = document.getElementById('admin-lista-produtos');
+            if (!el) return;
+            el.innerHTML = (db.produtos || []).length
+                ? db.produtos.map((p, i) => `<div class="p-3 flex justify-between items-center text-sm text-white"><span>${p.nome} - R$ ${Number(p.preco||0).toFixed(2)}</span><button onclick="removerProduto(${i})" class="text-red-400 text-xs">Excluir</button></div>`).join('')
+                : '<p class="p-4 text-zinc-500 text-xs">Nenhum produto cadastrado.</p>';
+        }
+        async function salvarProduto() {
+            const nome = document.getElementById('prod-nome').value.trim();
+            const categoria = document.getElementById('prod-categoria').value || 'Geral';
+            const preco = parseFloat(document.getElementById('prod-preco').value) || 0;
+            const img = document.getElementById('prod-img').value.trim() || 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300';
+            const desc = document.getElementById('prod-desc').value.trim();
+            if (!nome) { showToast("Digite o nome do produto.", "error"); return; }
+            db.produtos.push({ id: Date.now(), nome, categoria, preco, img, desc });
+            await salvarDB();
+            limparFormProduto();
+            carregarListaProdutosAdmin();
+            showToast("Produto salvo!");
+        }
+        function limparFormProduto() {
+            document.getElementById('prod-nome').value = '';
+            document.getElementById('prod-preco').value = '';
+            document.getElementById('prod-img').value = '';
+            document.getElementById('prod-desc').value = '';
+        }
+        async function removerProduto(i) {
+            db.produtos.splice(i, 1);
+            await salvarDB();
+            carregarListaProdutosAdmin();
+        }
+
+        function carregarListaCategoriasAdmin() {
+            const el = document.getElementById('admin-lista-categorias');
+            if (!el) return;
+            el.innerHTML = (db.categorias || []).length
+                ? db.categorias.map((c, i) => `<div class="p-3 bg-zinc-900 rounded-xl flex justify-between items-center text-sm text-white"><span>${c}</span><button onclick="removerCategoria(${i})" class="text-red-400 text-xs">Excluir</button></div>`).join('')
+                : '<p class="p-3 text-zinc-500 text-xs">Nenhuma categoria cadastrada.</p>';
+            const sel = document.getElementById('prod-categoria');
+            if (sel) sel.innerHTML = (db.categorias || []).map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+        async function adicionarCategoria() {
+            const nome = document.getElementById('nova-categoria-nome').value.trim();
+            if (!nome) return;
+            db.categorias.push(nome);
+            document.getElementById('nova-categoria-nome').value = '';
+            await salvarDB();
+            carregarListaCategoriasAdmin();
+            showToast("Categoria adicionada!");
+        }
+        async function removerCategoria(i) {
+            db.categorias.splice(i, 1);
+            await salvarDB();
+            carregarListaCategoriasAdmin();
+        }
+
+        function carregarListaEntregadoresAdmin() {
+            const el = document.getElementById('admin-lista-entregadores');
+            if (!el) return;
+            el.innerHTML = (db.entregadores || []).length
+                ? db.entregadores.map((e, i) => `<div class="p-3 flex justify-between items-center text-sm text-white"><span>${e.nome} • ${e.fone || ''} (${e.veiculo || ''})</span><button onclick="removerEntregador(${i})" class="text-red-400 text-xs">Excluir</button></div>`).join('')
+                : '<p class="p-4 text-zinc-500 text-xs">Nenhum entregador cadastrado.</p>';
+        }
+        async function salvarEntregador() {
+            const nome = document.getElementById('entregador-nome').value.trim();
+            const fone = document.getElementById('entregador-fone').value.trim();
+            const veiculo = document.getElementById('entregador-veiculo').value.trim();
+            if (!nome) return;
+            db.entregadores.push({ nome, fone, veiculo });
+            document.getElementById('entregador-nome').value = '';
+            document.getElementById('entregador-fone').value = '';
+            document.getElementById('entregador-veiculo').value = '';
+            await salvarDB();
+            carregarListaEntregadoresAdmin();
+            showToast("Entregador adicionado!");
+        }
+        async function removerEntregador(i) {
+            db.entregadores.splice(i, 1);
+            await salvarDB();
+            carregarListaEntregadoresAdmin();
+        }
+
+        function carregarListaFinalizadosAdmin() {
+            const el = document.getElementById('admin-lista-finalizados');
+            if (!el) return;
+            const list = (db.pedidos || []).filter(p => p.status === 'Finalizado');
+            el.innerHTML = list.length
+                ? list.map(p => `
+                    <div class="bg-zinc-900 p-3 rounded-2xl border border-zinc-800 text-xs text-zinc-300 flex items-center justify-between gap-2">
+                        <span><strong>#${p.id} - ${p.cliente}</strong> • R$ ${Number(p.total||0).toFixed(2).replace('.', ',')}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="abrirReciboImpressao(${p.db_id})" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-print"></i> Imprimir
+                            </button>
+                            <span class="text-emerald-400 font-bold">Finalizado</span>
+                        </div>
+                    </div>
+                `).join('')
+                : '<p class="text-zinc-500 text-sm">Nenhum pedido finalizado.</p>';
+        }
+
+        async function limparHistoricoPedidos() {
+            if (!lojaIdAtual) return;
+            const fin = (db.pedidos || []).filter(p => p.status === 'Finalizado');
+            for (const p of fin) {
+                await supabaseClient.from('pedidos_seguros').delete().eq('id', p.db_id);
+            }
+            db.pedidos = (db.pedidos || []).filter(p => p.status !== 'Finalizado');
+            carregarListaFinalizadosAdmin();
+            showToast("Histórico limpo!");
+        }
+
+        function carregarListaPedidosAdmin() {
+            const el = document.getElementById('admin-lista-pedidos');
+            if (!el) return;
+            const list = (db.pedidos || []).filter(p => p.status !== 'Finalizado');
+            el.innerHTML = list.length ? list.map(p => {
+                const itensHtml = (p.itens || []).map(i => `
+                    <li class="text-xs text-zinc-300">
+                        <strong class="text-amber-400">${i.quantidade}x</strong> ${i.nome}
+                        <span class="text-zinc-500">(R$ ${Number(i.subtotal || 0).toFixed(2).replace('.', ',')})</span>
+                        ${i.observacao ? `<div class="text-[11px] text-amber-300/80 italic ml-4">Obs: ${i.observacao}</div>` : ''}
+                    </li>
+                `).join('');
+                return `
+                <div class="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 text-sm text-white space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <strong class="text-base">#${p.id} - ${p.cliente}</strong>
+                                <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">${p.status || 'Pendente'}</span>
+                            </div>
+                            <p class="text-xs text-zinc-400 mt-1">
+                                <strong class="text-emerald-400">R$ ${Number(p.total || 0).toFixed(2).replace('.', ',')}</strong>
+                                • ${p.pagamento || 'A combinar'}
+                                ${p.trocoPara ? ` (Troco p/ R$ ${Number(p.trocoPara).toFixed(2).replace('.', ',')})` : ''}
+                            </p>
+                            ${p.whatsapp ? `<p class="text-[11px] text-zinc-400 mt-0.5"><i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i>${p.whatsapp}</p>` : ''}
+                            <p class="text-[11px] text-zinc-400 mt-0.5"><i class="fa-solid fa-location-dot text-amber-400 mr-1"></i>${p.endereco || 'Endereço não informado'}</p>
+                        </div>
+                    </div>
+                    <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">Itens do Pedido:</p>
+                        <ul class="space-y-1">${itensHtml || '<li class="text-xs text-zinc-500">Sem itens registrados</li>'}</ul>
+                        ${p.observacaoGeral ? `<p class="text-[11px] text-orange-300 mt-2 pt-2 border-t border-zinc-800"><strong>Obs Geral:</strong> ${p.observacaoGeral}</p>` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="abrirReciboImpressao(${p.db_id})" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-print"></i> Imprimir
+                        </button>
+                        <button onclick="atualizarStatusPedido(${p.db_id}, 'Em Preparo')" class="bg-zinc-800 hover:bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Em Preparo</button>
+                        <button onclick="atualizarStatusPedido(${p.db_id}, 'Pronto')" class="bg-zinc-800 hover:bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Pronto</button>
+                        <button onclick="enviarParaEntregador(${p.db_id})" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-motorcycle"></i> Enviar p/ Entregador
+                        </button>
+                        <button onclick="finalizarPedido(${p.db_id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Finalizar</button>
+                    </div>
+                </div>`;
+            }).join('') : '<p class="text-zinc-500 text-sm">Nenhum pedido pendente.</p>';
+        }
+
+        function abrirReciboImpressao(dbId) {
+            const p = (db.pedidos || []).find(x => x.db_id === dbId);
+            if (!p) return;
+
+            const itensHtml = (p.itens || []).map(i => `
+                <div class="flex justify-between gap-2">
+                    <span>${i.quantidade}x ${i.nome}</span>
+                    <span class="shrink-0">R$ ${Number(i.subtotal || 0).toFixed(2).replace('.', ',')}</span>
+                </div>
+                ${i.observacao ? `<div class="text-[11px] pl-3 italic">- Obs: ${i.observacao}</div>` : ''}
+            `).join('');
+
+            const frete = Number(p.frete || 0);
+            const desconto = Number(p.desconto || 0);
+            const total = Number(p.total || 0);
+
+            document.getElementById('recibo-conteudo').innerHTML = `
+                <div class="text-center border-b border-dashed border-black pb-2 mb-2">
+                    <div class="text-sm font-black uppercase">${nomeLojaAtual}</div>
+                    <div>COMANDA DE PEDIDO #${p.id}</div>
+                    <div>Hora: ${p.data || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                </div>
+                <div class="border-b border-dashed border-black pb-2 mb-2 space-y-0.5">
+                    <div><strong>Cliente:</strong> ${p.cliente || 'Não informado'}</div>
+                    ${p.whatsapp ? `<div><strong>WhatsApp:</strong> ${p.whatsapp}</div>` : ''}
+                    <div><strong>Endereço:</strong> ${p.endereco || 'Retirada / Não informado'}</div>
+                </div>
+                <div class="border-b border-dashed border-black pb-2 mb-2 space-y-1">
+                    <div class="font-bold uppercase">Itens:</div>
+                    ${itensHtml || '<div>Sem itens detalhados</div>'}
+                    ${p.observacaoGeral ? `<div class="pt-1 border-t border-dotted border-zinc-400"><strong>Obs Geral:</strong> ${p.observacaoGeral}</div>` : ''}
+                </div>
+                <div class="space-y-0.5">
+                    <div class="flex justify-between">
+                        <span>Taxa de Entrega:</span>
+                        <span>R$ ${frete.toFixed(2).replace('.', ',')}</span>
+                    </div>
+                    ${desconto > 0 ? `<div class="flex justify-between"><span>Desconto:</span><span>- R$ ${desconto.toFixed(2).replace('.', ',')}</span></div>` : ''}
+                    <div class="flex justify-between text-sm font-black pt-1 border-t border-dashed border-black">
+                        <span>TOTAL:</span>
+                        <span>R$ ${total.toFixed(2).replace('.', ',')}</span>
+                    </div>
+                    <div class="pt-1"><strong>Pagamento:</strong> ${p.pagamento || 'A combinar'}</div>
+                    ${p.trocoPara ? `<div><strong>Troco para:</strong> R$ ${Number(p.trocoPara).toFixed(2).replace('.', ',')}</div>` : ''}
+                </div>
+            `;
+
+            document.getElementById('modal-recibo-impressao').classList.remove('hidden');
+        }
+
+        function fecharReciboImpressao() {
+            document.getElementById('modal-recibo-impressao').classList.add('hidden');
+        }
+
+        function enviarParaEntregador(dbId) {
+            const p = (db.pedidos || []).find(x => x.db_id === dbId);
+            if (!p) return;
+
+            const foneRaw = (db.config.whatsappEntregador || db.config.whatsapp || '').replace(/\D/g, '');
+            if (!foneRaw) {
+                showToast("Configure o WhatsApp do Entregador nas Configurações.", "error");
+                return;
+            }
+            const fone = foneRaw.startsWith('55') ? foneRaw : `55${foneRaw}`;
+
+            const enderecoLimpo = (p.endereco || '').trim();
+            const destinoRota = (p.coords && p.coords.lat && p.coords.lon)
+                ? `${p.coords.lat},${p.coords.lon}`
+                : encodeURIComponent(enderecoLimpo);
+            const linkRotaMaps = `https://www.google.com/maps/dir/?api=1&destination=${destinoRota}`;
+            const linkGpsLoja = getLinkEntregador();
+
+            let texto = `*NOVA ENTREGA - ${nomeLojaAtual.toUpperCase()} (#${p.id})*\n\n`;
+            texto += `Cliente: ${p.cliente}\n`;
+            if (p.whatsapp) texto += `WhatsApp: ${p.whatsapp}\n`;
+            texto += `Endereço: ${enderecoLimpo || 'Não informado'}\n`;
+            if ((p.itens || []).length > 0) {
+                texto += `\n*Itens:*\n`;
+                p.itens.forEach(i => {
+                    texto += `• ${i.quantidade}x ${i.nome}\n`;
+                });
+            }
+            texto += `\nValor: R$ ${Number(p.total || 0).toFixed(2)} (${p.pagamento || 'A combinar'})\n`;
+            if (p.trocoPara) texto += `Troco para: R$ ${Number(p.trocoPara).toFixed(2)}\n`;
+            if (p.observacaoGeral) texto += `Obs: ${p.observacaoGeral}\n`;
+            texto += `\n*ROTA EXATA NO GOOGLE MAPS:*\n${linkRotaMaps}\n\n`;
+            texto += `*ATIVAR GPS AO VIVO DA LOJA:*\n${linkGpsLoja}`;
+
+            window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, '_blank');
+        }
+
+        function carregarScriptGoogleMaps(apiKey) {
+            return new Promise((resolve, reject) => {
+                if (window.google && window.google.maps) { resolve(); return; }
+                const existing = document.getElementById('google-maps-script');
+                if (existing) { existing.addEventListener('load', resolve); return; }
+                const script = document.createElement('script');
+                script.id = 'google-maps-script';
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
+                script.async = true;
+                script.defer = true;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        async function geocodificarEnderecoGoogleOuOSM(endereco) {
+            const gKey = (db.config.geocodingApiKey || GEOCODING_API_KEY).trim();
+            if (gKey) {
+                const resG = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(endereco)}&key=${encodeURIComponent(gKey)}`);
+                const dataG = await resG.json();
+                if (dataG.status === 'OK' && dataG.results?.length) {
+                    const loc = dataG.results[0].geometry.location;
+                    return { lat: loc.lat, lon: loc.lng };
+                }
+            }
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(endereco)}`);
+            const geo = await res.json();
+            if (geo && geo.length > 0) {
+                return { lat: parseFloat(geo[0].lat), lon: parseFloat(geo[0].lon) };
+            }
+            return null;
+        }
+
+        async function iniciarMapaAdmin() {
+            const latPadrao = db.config.latLoja || -3.119028;
+            const lonPadrao = db.config.lonLoja || -60.021731;
+            const gKey = (db.config.googleMapsKey || GOOGLE_MAPS_API_KEY).trim();
+
+            if (!db.config.latLoja && db.config.enderecoBase) {
+                try {
+                    const coord = await geocodificarEnderecoGoogleOuOSM(db.config.enderecoBase);
+                    if (coord) {
+                        db.config.latLoja = coord.lat;
+                        db.config.lonLoja = coord.lon;
+                        await salvarDB();
+                    }
+                } catch (e) {}
+            }
+
+            if (gKey) {
+                try {
+                    await carregarScriptGoogleMaps(gKey);
+                    usandoGoogleMaps = true;
+                    const container = document.getElementById('mapa-admin-leaflet');
+                    if (!googleMapAdmin) {
+                        googleMapAdmin = new google.maps.Map(container, {
+                            center: { lat: db.config.latLoja || latPadrao, lng: db.config.lonLoja || lonPadrao },
+                            zoom: 15,
+                            disableDefaultUI: false
+                        });
+                    }
+                    atualizarMarcadoresMapa();
+                    return;
+                } catch (e) {
+                    usandoGoogleMaps = false;
+                    showToast("Chave Google Maps inválida. Usando OpenStreetMap.", "error");
+                }
+            }
+
+            usandoGoogleMaps = false;
+            if (typeof L === 'undefined') return;
+            if (!mapaAdmin) {
+                mapaAdmin = L.map('mapa-admin-leaflet').setView([latPadrao, lonPadrao], 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(mapaAdmin);
+            }
+            setTimeout(() => mapaAdmin.invalidateSize(), 200);
+            atualizarMarcadoresMapa();
+        }
+
+        function atualizarMarcadoresMapa() {
+            const latL = db.config.latLoja || -3.119028;
+            const lonL = db.config.lonLoja || -60.021731;
+
+            if (usandoGoogleMaps && googleMapAdmin) {
+                const posLoja = { lat: latL, lng: lonL };
+                if (gMarkerLoja) gMarkerLoja.setPosition(posLoja);
+                else gMarkerLoja = new google.maps.Marker({ position: posLoja, map: googleMapAdmin, title: nomeLojaAtual });
+
+                document.getElementById('info-coord-loja').innerText = `${db.config.enderecoBase || 'Centro'} (${latL.toFixed(4)}, ${lonL.toFixed(4)})`;
+
+                if (db.entregadorGps && db.entregadorGps.lat && db.entregadorGps.lon) {
+                    const { lat, lon, atualizadoEm } = db.entregadorGps;
+                    const posMoto = { lat, lng: lon };
+                    if (gMarkerEntregador) gMarkerEntregador.setPosition(posMoto);
+                    else gMarkerEntregador = new google.maps.Marker({
+                        position: posMoto,
+                        map: googleMapAdmin,
+                        title: 'Entregador em Rota',
+                        icon: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
+                    });
+                    document.getElementById('info-coord-entregador').innerText = `Ativo (${lat.toFixed(4)}, ${lon.toFixed(4)}) • ${atualizadoEm || 'agora'}`;
+                    document.getElementById('status-gps-entregador').innerText = `Entregador online no Google Maps (${atualizadoEm || 'agora'})`;
+                }
+                return;
+            }
+
+            if (!mapaAdmin) return;
+            const iconLoja = L.divIcon({
+                html: `<div style="background:#f59e0b;color:#000;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.5);font-size:15px;"><i class="fa-solid fa-store"></i></div>`,
+                className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+            });
+
+            if (markerLojaAdmin) markerLojaAdmin.setLatLng([latL, lonL]);
+            else markerLojaAdmin = L.marker([latL, lonL], { icon: iconLoja }).addTo(mapaAdmin).bindPopup(`<b>${nomeLojaAtual}</b><br>Local da Loja`);
+
+            document.getElementById('info-coord-loja').innerText = `${db.config.enderecoBase || 'Centro'} (${latL.toFixed(4)}, ${lonL.toFixed(4)})`;
+
+            if (db.entregadorGps && db.entregadorGps.lat && db.entregadorGps.lon) {
+                const { lat, lon, atualizadoEm } = db.entregadorGps;
+                const iconMoto = L.divIcon({
+                    html: `<div style="background:#10b981;color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.5);font-size:15px;"><i class="fa-solid fa-motorcycle"></i></div>`,
+                    className: '', iconSize: [36, 36], iconAnchor: [18, 18]
+                });
+                if (markerEntregadorAdmin) markerEntregadorAdmin.setLatLng([lat, lon]);
+                else markerEntregadorAdmin = L.marker([lat, lon], { icon: iconMoto }).addTo(mapaAdmin).bindPopup(`<b>Entregador em Rota</b>`);
+
+                document.getElementById('info-coord-entregador').innerText = `Ativo (${lat.toFixed(4)}, ${lon.toFixed(4)}) • ${atualizadoEm || 'agora'}`;
+                document.getElementById('status-gps-entregador').innerText = `Entregador online no mapa (atualizado às ${atualizadoEm || 'agora'})`;
+            }
+        }
+
+        function centralizarMapaLoja() {
+            const latL = db.config.latLoja || -3.119028;
+            const lonL = db.config.lonLoja || -60.021731;
+            if (usandoGoogleMaps && googleMapAdmin) {
+                googleMapAdmin.setCenter({ lat: latL, lng: lonL });
+                googleMapAdmin.setZoom(16);
+                return;
+            }
+            if (!mapaAdmin) return;
+            mapaAdmin.setView([latL, lonL], 15);
+        }
+
+        function alternarRastreioEntregador() {
+            const btn = document.getElementById('btn-gps-entregador');
+            if (watchIdGps !== null) {
+                navigator.geolocation.clearWatch(watchIdGps);
+                watchIdGps = null;
+                btn.className = "bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2";
+                btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Ativar GPS Entregador';
+                showToast("Rastreamento GPS pausado.");
+                return;
+            }
+            if (!navigator.geolocation) {
+                showToast("GPS não suportado neste aparelho.", "error");
+                return;
+            }
+            btn.className = "bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2";
+            btn.innerHTML = '<i class="fa-solid fa-stop"></i> Parar GPS Ao Vivo';
+            showToast("Compartilhando localização no mapa!");
+
+            watchIdGps = navigator.geolocation.watchPosition(async (pos) => {
+                db.entregadorGps = {
+                    lat: pos.coords.latitude,
+                    lon: pos.coords.longitude,
+                    atualizadoEm: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                };
+                atualizarMarcadoresMapa();
+                if (usandoGoogleMaps && googleMapAdmin) {
+                    googleMapAdmin.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                    googleMapAdmin.setZoom(16);
+                } else {
+                    mapaAdmin?.setView([pos.coords.latitude, pos.coords.longitude], 15);
+                }
+                await salvarDB();
+            }, () => {
+                showToast("Permita o acesso à localização no navegador.", "error");
+            }, { enableHighAccuracy: true, maximumAge: 5000 });
+        }
+
+        function carregarListaCuponsAdmin() {
+            const el = document.getElementById('admin-lista-cupons');
+            if (!el) return;
+            el.innerHTML = (db.cupons || []).map((c, i) => `<div class="p-3 flex justify-between text-sm text-white"><span>${c.codigo} (${c.valor}${c.tipo === 'porcentagem' ? '%' : ' R$'})</span><button onclick="removerCupom(${i})" class="text-red-400 text-xs">Excluir</button></div>`).join('');
+        }
+        async function salvarCupom() {
+            const codigo = document.getElementById('cupom-codigo').value.trim().toUpperCase();
+            const tipo = document.getElementById('cupom-tipo').value;
+            const valor = parseFloat(document.getElementById('cupom-valor').value) || 0;
+            if (!codigo) return;
+            db.cupons.push({ codigo, tipo, valor }); await salvarDB(); carregarListaCuponsAdmin();
+        }
+        async function removerCupom(i) { db.cupons.splice(i, 1); await salvarDB(); carregarListaCuponsAdmin(); }
+    </script>
+</body>
+</html>
